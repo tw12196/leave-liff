@@ -488,7 +488,7 @@ var liffDisplayName = '';
 var urlTab = urlParams.get('tab');
 var urlSales = urlParams.get('sales') || '';
 var isPickupTabMode = urlTab === 'pickup' && liffMode !== 'pickup' && liffMode !== 'mypickup' && liffMode !== 'whoami';
-var userRole = '';        // '' (ยังไม่รู้) / 'warehouse' / 'sales' / 'none' — มาจาก dsp_inb_listPickupWaiting
+var userRole = '';        // '' (ยังไม่รู้) / 'warehouse' / 'sales' / 'purchaser' / 'none' — มาจาก dsp_inb_listPickupWaiting
 var pickupAll = [];       // รายการค้างทั้งหมดของแท็บที่ 3
 var pickupError = '';
 var pickupSalesFilter = urlSales;
@@ -566,7 +566,7 @@ function switchTab(tab) {
 /* ================= แท็บที่ 3 "รอลูกค้ารับ" (เพิ่ม 10 พ.ย. 2569) =================
  * ดูได้อย่างเดียวสำหรับทุกคน รวมถึงคลัง — คนยืนยันว่าของออกจากร้านคือเซลล์เจ้าของรายการ
  * ผ่านหน้า "อัปเดตรายการของฉัน" เท่านั้น
- * สิทธิ์: คลัง = เห็นครบ 3 แท็บ / เซลล์ = เห็นเฉพาะแท็บนี้ / คนอื่น = ปฏิเสธ
+ * สิทธิ์: คลัง = เห็นครบ 3 แท็บ / เซลล์และจัดซื้อ = เห็นเฉพาะแท็บนี้ / คนอื่น = ปฏิเสธ
  * (เช็คจริงที่ inbListPickupWaiting_ ใน inbound.gs — ฝั่งหน้าเว็บแค่ซ่อน/โชว์แท็บ) */
 var PICKUP_GROUPS = [
   { key: 'long', title: 'เกิน 7 วัน' },
@@ -580,7 +580,7 @@ function applyRoleTabs() {
   var tk = document.getElementById('tabPickup');
   if (userRole === 'warehouse') {
     tp.style.display = ''; th.style.display = ''; tk.style.display = '';
-  } else if (userRole === 'sales') {
+  } else if (userRole === 'sales' || userRole === 'purchaser') {
     tp.style.display = 'none'; th.style.display = 'none'; tk.style.display = '';
     if (activeTab !== 'pickup') switchTab('pickup');
   } else {
