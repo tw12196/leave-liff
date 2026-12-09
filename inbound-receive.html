@@ -304,6 +304,7 @@
   .pk-pill.left { background: #ffedd5; color: #c2410c; }
   .pk-bar { height: 6px; border-radius: 3px; background: #ede9fe; margin-top: 6px; overflow: hidden; }
   .pk-bar span { display: block; height: 100%; background: #7c3aed; }
+  .pk-left-text { color: #c2410c; font-weight: 700; }
   .check-all { display: flex; gap: 10px; align-items: center; font-size: 14px; font-weight: 600; padding-bottom: 8px; border-bottom: 1px solid #eee; }
   .check-all input { width: 22px; height: 22px; }
 </style>
@@ -665,7 +666,7 @@ function renderPickupCard(it) {
       '<div class="pk-customer">' + escapeHtml(it.customer) + '</div>' +
       '<span class="days-badge ' + escapeHtml(it.bucket) + '">' + escapeHtml(it.days) + ' วัน</span>' +
     '</div>' +
-    '<div class="pk-product">' + escapeHtml(it.product) + ' · ' + escapeHtml(qtyLine_(it)) + '</div>' +
+    '<div class="pk-product">' + escapeHtml(it.product) + ' · ' + qtyHtml_(it) + '</div>' +
     '<div class="meta-line">เซลล์ ' + escapeHtml(it.sales || '-') + '</div>' +
     '<div class="meta-line">เข้าร้าน ' + escapeHtml(it.receivedAt) + ' · ใบรับสินค้า ' + escapeHtml(it.orderNo) + '</div>';
   return card;
@@ -739,6 +740,12 @@ function qtyLine_(it) {
   var u = it.unit ? ' ' + it.unit : '';
   if (Number(it.picked) > 0) return 'เหลือ ' + fmtQty_(it.qty) + '/' + fmtQty_(it.qtyTotal) + u;
   return fmtQty_(it.qty) + u;
+}
+
+// ยอดคงเหลือแบบ HTML — รับไปแล้วบางส่วน = "เหลือ X/Y" สีส้ม ให้เห็นชัดในแท็บรอลูกค้ารับ/หน้าสำเร็จ
+function qtyHtml_(it) {
+  var text = escapeHtml(qtyLine_(it));
+  return Number(it.picked) > 0 ? '<span class="pk-left-text">' + text + '</span>' : text;
 }
 
 function showMyPickupView() {
@@ -1031,7 +1038,7 @@ function renderMyPickupDone_(data) {
       row.innerHTML =
         '<div class="pk-top"><div class="pk-customer">' + escapeHtml(it.customer) + '</div>' +
         '<span class="days-badge ' + escapeHtml(it.bucket) + '">' + escapeHtml(it.days) + ' วัน</span></div>' +
-        '<div class="pk-product">' + escapeHtml(it.product) + ' · ' + escapeHtml(qtyLine_(it)) + '</div>';
+        '<div class="pk-product">' + escapeHtml(it.product) + ' · ' + qtyHtml_(it) + '</div>';
       list.appendChild(row);
     });
   }
