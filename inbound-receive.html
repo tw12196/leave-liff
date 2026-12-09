@@ -284,6 +284,26 @@
   .my-pk-row:last-child { border-bottom: none; }
   .my-pk-row input[type="checkbox"] { width: 22px; height: 22px; margin-top: 2px; flex-shrink: 0; }
   .my-pk-row .pk-body { flex: 1; min-width: 0; }
+  /* 9 ธ.ค. 2569 — ลูกค้าทยอยรับ + เลขที่บิล */
+  .my-pk-row { flex-direction: column; gap: 6px; }
+  .pk-check-wrap { display: flex; gap: 10px; align-items: flex-start; width: 100%; }
+  .pk-check-wrap input[type="checkbox"] { width: 22px; height: 22px; margin-top: 2px; flex-shrink: 0; }
+  .pk-remain { font-size: 13px; font-weight: 600; color: #374151; margin-top: 2px; }
+  .pk-qty-row { display: flex; align-items: center; gap: 8px; margin-left: 32px; font-size: 14px; }
+  .pk-qty-input { width: 96px; padding: 8px 10px; font-size: 16px; border: 1px solid #7c3aed; border-radius: 8px; text-align: right; color: #5b21b6; font-weight: 700; box-sizing: border-box; }
+  .pk-field-label { font-size: 13px; color: #666; display: block; margin-bottom: 6px; }
+  .pk-text-input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; text-transform: uppercase; letter-spacing: 0.5px; }
+  .pk-hint { font-size: 12px; color: #888; margin-top: 4px; }
+  .pk-hist { margin-left: 32px; font-size: 12px; color: #6b7280; }
+  .pk-hist summary { cursor: pointer; }
+  .pk-hist-line { padding: 2px 0; }
+  .dup-box { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 12px; margin: 10px 0; font-size: 14px; }
+  .dup-box button { margin-top: 8px; }
+  .pk-pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .pk-pill.full { background: #dcfce7; color: #15803d; }
+  .pk-pill.left { background: #ffedd5; color: #c2410c; }
+  .pk-bar { height: 6px; border-radius: 3px; background: #ede9fe; margin-top: 6px; overflow: hidden; }
+  .pk-bar span { display: block; height: 100%; background: #7c3aed; }
   .check-all { display: flex; gap: 10px; align-items: center; font-size: 14px; font-weight: 600; padding-bottom: 8px; border-bottom: 1px solid #eee; }
   .check-all input { width: 22px; height: 22px; }
 </style>
@@ -339,25 +359,36 @@
   <div class="msg" id="pickupListMsg"></div>
 </div>
 
-<!-- หน้า "อัปเดตรายการของฉัน" (?mode=mypickup): เซลล์ติ๊กรายการของตัวเองจากทุกใบ แล้วยืนยันวันที่ทีเดียว -->
+<!-- หน้าบันทึกของออกจากร้าน — ใช้ทั้ง ?mode=mypickup (อัปเดตรายการของฉัน ทุกใบ) และ ?mode=pickup&orderNo=... (ปุ่มบนการ์ดของเข้าร้าน ใบเดียว)
+     9 ธ.ค. 2569: ลูกค้าทยอยรับได้ (กรอกจำนวนที่รับครั้งนี้) + บังคับกรอกเลขที่บิล — ดู PARTIAL_PICKUP_BILL_SPEC.md -->
 <div id="myPickupView" style="display:none">
-  <h1>🚚 อัปเดตรายการของฉัน</h1>
+  <h1 id="myPickupTitle">🚚 อัปเดตรายการของฉัน</h1>
   <div class="meta-line" id="myPickupSalesName" style="margin-bottom:12px;"></div>
   <div id="myPickupLoading" class="loading">กำลังโหลด...</div>
   <div id="myPickupBody" style="display:none">
     <div class="card">
       <label class="check-all"><input type="checkbox" id="myPickupAll" /> เลือกทั้งหมด</label>
       <div id="myPickupItems"></div>
-      <div style="margin-top:12px">
-        <label style="font-size:13px; color:#666; display:block; margin-bottom:6px;">วันที่ของออกจากร้าน (ลูกค้ามารับ / ร้านไปส่ง)</label>
-        <input type="date" id="myPickupDate" style="width:100%; padding:10px; font-size:16px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box;" />
-        <div class="msg" id="myPickupDateWarn"></div>
-      </div>
+    </div>
+    <div class="card">
+      <label class="pk-field-label" for="myPickupBill">เลขที่บิล <span style="color:#a3231c">*</span></label>
+      <input type="text" id="myPickupBill" class="pk-text-input" placeholder="เช่น IV691203-0318" autocomplete="off" autocapitalize="characters" maxlength="20" />
+      <div class="pk-hint">บิลเงินสด CV/CB · บิลเงินเชื่อ IV/IN — บิลต่างใบกัน ให้ยืนยันแยกรอบ</div>
+      <div class="msg" id="myPickupBillWarn"></div>
+      <label class="pk-field-label" for="myPickupDate" style="margin-top:14px;">วันที่ของออกจากร้าน (ลูกค้ามารับ / ร้านไปส่ง)</label>
+      <input type="date" id="myPickupDate" style="width:100%; padding:10px; font-size:16px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box;" />
+      <div class="msg" id="myPickupDateWarn"></div>
+    </div>
+    <div class="dup-box" id="myPickupDupBox" style="display:none">
+      <div id="myPickupDupText"></div>
+      <button class="primary" id="myPickupDupYes">ใช่ ใช้บิลนี้ซ้ำ</button>
+      <button class="secondary" id="myPickupDupNo">แก้เลขบิล</button>
     </div>
     <button class="primary" id="myPickupConfirmBtn" disabled>ยืนยันของออกจากร้านแล้ว</button>
   </div>
   <div id="myPickupAfter" style="display:none">
     <div class="msg" id="myPickupDoneMsg"></div>
+    <div class="card" id="myPickupResultList"></div>
     <div id="myPickupRemainBox" style="display:none">
       <h2 id="myPickupRemainTitle"></h2>
       <div class="card" id="myPickupRemainList"></div>
@@ -433,20 +464,6 @@
   <div class="msg" id="editConfirmMsg"></div>
 </div>
 
-<div id="pickupView" style="display:none">
-  <h1>🚚 ยืนยันลูกค้ามารับของ</h1>
-  <div class="card">
-    <div class="orderNo" style="font-size:16px; font-weight:700;" id="pickupOrderNo"></div>
-    <div id="pickupItemsList"></div>
-    <div style="margin-top:12px">
-      <label style="font-size:13px; color:#666; display:block; margin-bottom:6px;">วันที่ลูกค้ามารับ</label>
-      <input type="date" id="pickupDateInput" style="width:100%; padding:10px; font-size:16px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box;" />
-    </div>
-  </div>
-  <button class="primary" id="pickupConfirmBtn">ยืนยันลูกค้ามารับของแล้ว</button>
-  <div class="msg" id="pickupResultMsg"></div>
-</div>
-
 <div id="whoamiView" style="display:none">
   <h1>🪪 LINE User ID ของฉัน</h1>
   <div class="card">
@@ -478,7 +495,6 @@ var activeTab = 'pending';
 var urlParams = new URLSearchParams(location.search);
 var liffMode = urlParams.get('mode');
 var liffOrderNo = urlParams.get('orderNo');
-var pickupItems = [];
 var liffDisplayName = '';
 
 // ของสั่งพิเศษค้างในร้าน (เพิ่ม 10 พ.ย. 2569) — ปุ่ม/แถวบนการ์ดกลุ่มเซลล์เปิดมาด้วย
@@ -649,7 +665,7 @@ function renderPickupCard(it) {
       '<div class="pk-customer">' + escapeHtml(it.customer) + '</div>' +
       '<span class="days-badge ' + escapeHtml(it.bucket) + '">' + escapeHtml(it.days) + ' วัน</span>' +
     '</div>' +
-    '<div class="pk-product">' + escapeHtml(it.product) + ' · ' + escapeHtml(it.qty) + (it.unit ? ' ' + escapeHtml(it.unit) : '') + '</div>' +
+    '<div class="pk-product">' + escapeHtml(it.product) + ' · ' + escapeHtml(qtyLine_(it)) + '</div>' +
     '<div class="meta-line">เซลล์ ' + escapeHtml(it.sales || '-') + '</div>' +
     '<div class="meta-line">เข้าร้าน ' + escapeHtml(it.receivedAt) + ' · ใบรับสินค้า ' + escapeHtml(it.orderNo) + '</div>';
   return card;
@@ -696,10 +712,37 @@ function renderPickupList() {
   emptyMsg.textContent = pickupAll.length === 0 ? 'ไม่มีของสั่งพิเศษค้างในร้าน' : 'ไม่พบรายการที่ตรงกับที่ค้นหา';
 }
 
-/* ================= หน้า "อัปเดตรายการของฉัน" (?mode=mypickup) ================= */
+/* ================= หน้าบันทึกของออกจากร้าน (?mode=mypickup และ ?mode=pickup&orderNo=...) =================
+ * 9 ธ.ค. 2569: ลูกค้าทยอยรับได้ + เลขที่บิล (PARTIAL_PICKUP_BILL_SPEC.md)
+ * - ติ๊กรายการ → ช่อง "รับครั้งนี้" (ค่าเริ่มต้น = คงเหลือ) ห้ามเกินคงเหลือ
+ * - เลขที่บิลบังคับ 1 ช่องต่อการยืนยัน 1 รอบ: CV/CB/IV/IN + 6 หลัก + "-" + 4 หลัก
+ *   เติมให้ก่อนจาก suggestedBill (Column H หรือบิลเงินสดล่าสุดของรายการนั้น) ถ้าทุกรายการที่ติ๊กตรงกันและเซลล์ยังไม่ได้พิมพ์เอง
+ * - บิลเงินเชื่อที่เคยใช้แล้ว → backend คืน dupBill → เตือนสีเหลือง ยืนยันใช้ซ้ำได้ (ไม่บล็อก)
+ * ======================================================================================== */
+
+var BILL_RE = /^(CV|CB|IV|IN)\d{6}-\d{4}$/;
+var pkOrderNo = '';        // มีค่า = โหมดใบเดียว (?mode=pickup&orderNo=...)
+var pkBillTouched = false; // เซลล์พิมพ์เลขบิลเองแล้ว → ไม่เติมทับ
+var pkPendingSubmit = null;
+
+function normalizeBill_(s) {
+  return String(s || '').toUpperCase().replace(/\s+/g, '');
+}
+
+function fmtQty_(n) {
+  var x = Number(n);
+  if (isNaN(x)) return String(n);
+  return String(Math.round(x * 1000) / 1000);
+}
+
+function qtyLine_(it) {
+  var u = it.unit ? ' ' + it.unit : '';
+  if (Number(it.picked) > 0) return 'เหลือ ' + fmtQty_(it.qty) + '/' + fmtQty_(it.qtyTotal) + u;
+  return fmtQty_(it.qty) + u;
+}
 
 function showMyPickupView() {
-  ['tabsBox', 'listView', 'historyListView', 'pickupListView', 'detailView', 'historyDetailView', 'pickupView', 'whoamiView'].forEach(function (id) {
+  ['tabsBox', 'listView', 'historyListView', 'pickupListView', 'detailView', 'historyDetailView', 'whoamiView'].forEach(function (id) {
     document.getElementById(id).style.display = 'none';
   });
   document.getElementById('myPickupView').style.display = 'block';
@@ -712,16 +755,21 @@ function showMyPickupMsg(type, text) {
 }
 
 function loadMyPickup() {
+  document.getElementById('myPickupTitle').textContent = pkOrderNo ? '🚚 ของออกจากร้าน · ใบ ' + pkOrderNo : '🚚 อัปเดตรายการของฉัน';
   document.getElementById('myPickupDate').value = todayDateStr_();
   document.getElementById('myPickupDate').max = todayDateStr_(); // ย้อนหลังได้ อนาคตไม่ได้
-  return apiGet('dsp_inb_getMyPickupItems', { lineUserId: lineUserId }).then(function (data) {
+  var req = pkOrderNo
+    ? apiGet('dsp_inb_getPickupItems', { orderNo: pkOrderNo, lineUserId: lineUserId })
+    : apiGet('dsp_inb_getMyPickupItems', { lineUserId: lineUserId });
+  return req.then(function (data) {
     document.getElementById('myPickupLoading').style.display = 'none';
     if (!data || !data.ok) {
       showMyPickupMsg('err', (data && data.error) || 'ไม่สามารถโหลดรายการได้');
       return;
     }
     myPickupItems = data.items || [];
-    document.getElementById('myPickupSalesName').textContent = data.isSales ? 'เซลล์: ' + data.salesName : '';
+    document.getElementById('myPickupSalesName').textContent = data.salesName ? 'เซลล์: ' + data.salesName : '';
+    if (pkOrderNo) document.getElementById('myPickupEmpty').textContent = 'ใบนี้ไม่มีของค้างในร้านแล้ว (ลูกค้ารับครบ หรือยังไม่ได้รับของเข้าร้าน)';
     renderMyPickupSelect();
   }).catch(function () {
     document.getElementById('myPickupLoading').style.display = 'none';
@@ -729,9 +777,19 @@ function loadMyPickup() {
   });
 }
 
+function renderHistoryDetails_(it) {
+  if (!it.history || it.history.length === 0) return '';
+  var lines = it.history.map(function (h) {
+    return '<div class="pk-hist-line">' + escapeHtml(h.date) + ' · ' + escapeHtml(fmtQty_(h.qty)) + (it.unit ? ' ' + escapeHtml(it.unit) : '') +
+      ' · ' + escapeHtml(h.bill || '-') + '</div>';
+  }).join('');
+  return '<details class="pk-hist"><summary>ประวัติการรับ ' + it.history.length + ' ครั้ง</summary>' + lines + '</details>';
+}
+
 function renderMyPickupSelect() {
   document.getElementById('myPickupLoading').style.display = 'none';
   document.getElementById('myPickupAfter').style.display = 'none';
+  hideDupBox_();
   var body = document.getElementById('myPickupBody');
   var empty = document.getElementById('myPickupEmpty');
   if (myPickupItems.length === 0) {
@@ -742,38 +800,116 @@ function renderMyPickupSelect() {
   empty.style.display = 'none';
   body.style.display = 'block';
   document.getElementById('myPickupAll').checked = false;
+  pkBillTouched = false;
+  document.getElementById('myPickupBill').value = '';
 
   var box = document.getElementById('myPickupItems');
   box.innerHTML = '';
   myPickupItems.forEach(function (it, idx) {
-    var row = document.createElement('label');
+    var row = document.createElement('div');
     row.className = 'my-pk-row';
+    var pickedNote = Number(it.picked) > 0
+      ? '<div class="meta-line">รับเข้าร้าน ' + escapeHtml(fmtQty_(it.qtyTotal)) + ' · ลูกค้ารับไปแล้ว ' + escapeHtml(fmtQty_(it.picked)) + '</div>'
+      : '';
     row.innerHTML =
-      '<input type="checkbox" class="myPickupCheck" data-idx="' + idx + '" />' +
+      '<label class="pk-check-wrap"><input type="checkbox" class="myPickupCheck" data-idx="' + idx + '" />' +
       '<div class="pk-body">' +
         '<div class="pk-top">' +
           '<div class="pk-customer">' + escapeHtml(it.customer) + '</div>' +
           '<span class="days-badge ' + escapeHtml(it.bucket) + '">' + escapeHtml(it.days) + ' วัน</span>' +
         '</div>' +
-        '<div class="pk-product">' + escapeHtml(it.product) + ' · ' + escapeHtml(it.qty) + (it.unit ? ' ' + escapeHtml(it.unit) : '') + '</div>' +
+        '<div class="pk-product">' + escapeHtml(it.product) + '</div>' +
+        '<div class="pk-remain">คงเหลือในร้าน ' + escapeHtml(fmtQty_(it.qty)) + (it.unit ? ' ' + escapeHtml(it.unit) : '') + '</div>' +
+        pickedNote +
         '<div class="meta-line">เข้าร้าน ' + escapeHtml(it.receivedAt) + ' · ใบรับสินค้า ' + escapeHtml(it.orderNo) + '</div>' +
-      '</div>';
+      '</div></label>' +
+      '<div class="pk-qty-row" id="pkQtyRow' + idx + '" style="display:none">' +
+        '<span>รับครั้งนี้</span>' +
+        '<input type="number" inputmode="decimal" min="0" step="any" class="pk-qty-input" id="pkQty' + idx + '" value="' + escapeHtml(fmtQty_(it.qty)) + '" />' +
+        '<span>' + escapeHtml(it.unit || '') + '</span>' +
+      '</div>' +
+      '<div class="msg" id="pkQtyWarn' + idx + '"></div>' +
+      renderHistoryDetails_(it);
     box.appendChild(row);
   });
   var checks = box.querySelectorAll('.myPickupCheck');
-  for (var i = 0; i < checks.length; i++) checks[i].addEventListener('change', updateMyPickupConfirmBtn);
+  for (var i = 0; i < checks.length; i++) checks[i].addEventListener('change', onMyPickupSelectionChange);
+  var qtys = box.querySelectorAll('.pk-qty-input');
+  for (var j = 0; j < qtys.length; j++) qtys[j].addEventListener('input', updateMyPickupConfirmBtn);
   var btn = document.getElementById('myPickupConfirmBtn');
   btn.style.display = 'block';
-  updateMyPickupConfirmBtn();
+  if (myPickupItems.length === 1) { checks[0].checked = true; } // รายการเดียว ติ๊กให้เลย
+  onMyPickupSelectionChange();
 }
 
-function selectedMyPickupItems() {
+function selectedMyPickupIdx_() {
   var checks = document.querySelectorAll('#myPickupItems .myPickupCheck');
   var chosen = [];
   for (var i = 0; i < checks.length; i++) {
-    if (checks[i].checked) chosen.push(myPickupItems[Number(checks[i].getAttribute('data-idx'))]);
+    if (checks[i].checked) chosen.push(Number(checks[i].getAttribute('data-idx')));
   }
   return chosen;
+}
+
+function selectedMyPickupItems() {
+  return selectedMyPickupIdx_().map(function (idx) { return myPickupItems[idx]; });
+}
+
+// ติ๊ก/เลิกติ๊ก → โชว์ช่องจำนวน + เติมเลขบิลให้ (ถ้าเซลล์ยังไม่ได้พิมพ์เอง)
+function onMyPickupSelectionChange() {
+  var chosen = selectedMyPickupIdx_();
+  myPickupItems.forEach(function (it, idx) {
+    var on = chosen.indexOf(idx) !== -1;
+    document.getElementById('pkQtyRow' + idx).style.display = on ? 'flex' : 'none';
+    if (!on) {
+      document.getElementById('pkQty' + idx).value = fmtQty_(it.qty);
+      var w = document.getElementById('pkQtyWarn' + idx);
+      w.className = 'msg'; w.textContent = '';
+    }
+  });
+  if (!pkBillTouched) {
+    var bills = {};
+    chosen.forEach(function (idx) { bills[myPickupItems[idx].suggestedBill || ''] = true; });
+    var keys = Object.keys(bills);
+    document.getElementById('myPickupBill').value = (keys.length === 1 && keys[0]) ? keys[0] : '';
+  }
+  hideDupBox_();
+  updateMyPickupConfirmBtn();
+}
+
+// ตรวจเลขบิล — ว่าง = ยังไม่เตือน (แค่ปิดปุ่ม), ผิดรูปแบบ = เตือนใต้ช่องทันที
+function checkMyPickupBill_() {
+  var bill = normalizeBill_(document.getElementById('myPickupBill').value);
+  var warn = document.getElementById('myPickupBillWarn');
+  var ok = BILL_RE.test(bill);
+  if (bill && !ok) {
+    warn.className = 'msg err';
+    warn.textContent = 'รูปแบบเลขบิลไม่ถูกต้อง ต้องเป็น CV, CB, IV หรือ IN ตามด้วยเลข 6 หลัก ขีด เลข 4 หลัก เช่น IV691203-0318';
+  } else {
+    warn.className = 'msg';
+    warn.textContent = '';
+  }
+  return ok;
+}
+
+// ตรวจจำนวนของทุกแถวที่ติ๊ก — คืน [{rowIndex, qty}] หรือ null ถ้ามีแถวผิด
+function collectMyPickupQty_() {
+  var out = [];
+  var bad = false;
+  selectedMyPickupIdx_().forEach(function (idx) {
+    var it = myPickupItems[idx];
+    var raw = String(document.getElementById('pkQty' + idx).value).trim();
+    var q = Number(raw);
+    var w = document.getElementById('pkQtyWarn' + idx);
+    var err = '';
+    if (raw === '' || isNaN(q)) err = 'กรอกจำนวนที่รับครั้งนี้';
+    else if (q <= 0) err = 'จำนวนต้องมากกว่า 0';
+    else if (q > Number(it.qty) + 1e-9) err = 'รับได้ไม่เกินคงเหลือ ' + fmtQty_(it.qty) + (it.unit ? ' ' + it.unit : '');
+    w.className = err ? 'msg err' : 'msg';
+    w.textContent = err;
+    if (err) bad = true; else out.push({ rowIndex: it.rowIndex, qty: q });
+  });
+  return bad ? null : out;
 }
 
 // ตั้ง max ของช่องวันที่เป็นวันนี้ (เวลาไทย) ทุกครั้งที่เรียก (เผื่อเปิดหน้าค้างข้ามเที่ยงคืน) และขึ้นเตือนทันทีถ้าค่าในช่อง
@@ -785,75 +921,121 @@ function refreshMyPickupDate_() {
   var bad = isFutureDate_(input.value);
   warn.className = bad ? 'msg err' : 'msg';
   warn.textContent = bad ? FUTURE_DATE_MSG : '';
-  // แก้วันที่ถูกแล้ว → เคลียร์ข้อความเตือนเรื่องวันที่ที่ค้างอยู่ด้านล่างปุ่มด้วย (ข้อความ error อื่นไม่แตะ)
   var msg = document.getElementById('myPickupMsg');
   if (!bad && msg.textContent === FUTURE_DATE_MSG) { msg.className = 'msg'; msg.textContent = ''; }
   return bad;
 }
 
 function updateMyPickupConfirmBtn() {
-  var n = selectedMyPickupItems().length;
+  var n = selectedMyPickupIdx_().length;
   var btn = document.getElementById('myPickupConfirmBtn');
   var dateBad = refreshMyPickupDate_();
-  btn.disabled = n === 0 || dateBad;
+  var billOk = checkMyPickupBill_();
+  var qtyOk = collectMyPickupQty_() !== null;
+  btn.disabled = n === 0 || dateBad || !billOk || !qtyOk;
   btn.textContent = n === 0 ? 'ยืนยันของออกจากร้านแล้ว' : 'ยืนยันของออกจากร้านแล้ว (' + n + ' รายการ)';
   var all = document.querySelectorAll('#myPickupItems .myPickupCheck');
   document.getElementById('myPickupAll').checked = all.length > 0 && n === all.length;
 }
 
-function confirmMyPickup() {
-  var chosen = selectedMyPickupItems();
+function hideDupBox_() {
+  document.getElementById('myPickupDupBox').style.display = 'none';
+  pkPendingSubmit = null;
+}
+
+function confirmMyPickup(allowDupBill) {
+  var items = collectMyPickupQty_();
   var pickupDate = document.getElementById('myPickupDate').value;
-  if (chosen.length === 0) return;
+  var billNo = normalizeBill_(document.getElementById('myPickupBill').value);
+  if (!items || items.length === 0) return;
+  if (!BILL_RE.test(billNo)) { checkMyPickupBill_(); showMyPickupMsg('err', 'กรุณากรอกเลขที่บิลให้ถูกรูปแบบ'); return; }
   if (!pickupDate) { showMyPickupMsg('err', 'กรุณาเลือกวันที่ของออกจากร้าน'); return; }
   if (refreshMyPickupDate_()) { showMyPickupMsg('err', FUTURE_DATE_MSG); return; } // กันไว้ก่อนส่ง ไม่ต้องรอ backend ตอบ error
 
   var btn = document.getElementById('myPickupConfirmBtn');
   btn.disabled = true;
   btn.textContent = 'กำลังบันทึก...';
-  showMyPickupMsg('', '');
   document.getElementById('myPickupMsg').className = 'msg';
+  document.getElementById('myPickupMsg').textContent = '';
 
-  apiGet('dsp_inb_confirmPickup', {
-    rowIndexes: JSON.stringify(chosen.map(function (it) { return it.rowIndex; })),
+  var params = {
+    items: JSON.stringify(items),
+    billNo: billNo,
     pickupDate: pickupDate,
     lineUserId: lineUserId
-  }).then(function (data) {
+  };
+  if (pkOrderNo) params.orderNo = pkOrderNo;
+  if (allowDupBill) params.allowDupBill = '1';
+
+  apiGet('dsp_inb_confirmPickup', params).then(function (data) {
+    if (data && data.dupBill) {
+      updateMyPickupConfirmBtn();
+      var d = data.dupInfo || {};
+      document.getElementById('myPickupDupText').textContent =
+        '⚠️ บิล ' + data.billNo + ' เคยใช้แล้วเมื่อ ' + (d.date || '-') + ' กับ ' + (d.customer || '-') + ' · ' + (d.product || '-') +
+        ' ' + fmtQty_(d.qty) + (d.unit ? ' ' + d.unit : '') + ' — บิลเงินเชื่อปกติใช้กับการเอาของออกครั้งเดียว ยืนยันว่าใช้บิลนี้ซ้ำ?';
+      document.getElementById('myPickupDupBox').style.display = 'block';
+      pkPendingSubmit = true;
+      return;
+    }
     if (!data || !data.ok) {
       updateMyPickupConfirmBtn();
       showMyPickupMsg('err', (data && data.error) || 'บันทึกไม่สำเร็จ');
       return;
     }
-    myPickupItems = data.remaining || [];
-    document.getElementById('myPickupBody').style.display = 'none';
-    document.getElementById('myPickupAfter').style.display = 'block';
-    var done = document.getElementById('myPickupDoneMsg');
-    done.className = 'msg ok';
-    done.textContent = '✅ บันทึกแล้ว ' + data.confirmed + ' รายการ — วันที่ ' + data.pickupAt;
-    var remainBox = document.getElementById('myPickupRemainBox');
-    if (myPickupItems.length === 0) {
-      remainBox.style.display = 'none';
-      done.textContent += '\nไม่มีรายการค้างแล้ว 🎉';
-    } else {
-      remainBox.style.display = 'block';
-      document.getElementById('myPickupRemainTitle').textContent = 'ยังค้างอยู่ ' + myPickupItems.length + ' รายการ';
-      var list = document.getElementById('myPickupRemainList');
-      list.innerHTML = '';
-      myPickupItems.forEach(function (it) {
-        var row = document.createElement('div');
-        row.className = 'history-item-row';
-        row.innerHTML =
-          '<div class="pk-top"><div class="pk-customer">' + escapeHtml(it.customer) + '</div>' +
-          '<span class="days-badge ' + escapeHtml(it.bucket) + '">' + escapeHtml(it.days) + ' วัน</span></div>' +
-          '<div class="pk-product">' + escapeHtml(it.product) + ' · ' + escapeHtml(it.qty) + (it.unit ? ' ' + escapeHtml(it.unit) : '') + '</div>';
-        list.appendChild(row);
-      });
-    }
-    window.scrollTo(0, 0);
+    hideDupBox_();
+    renderMyPickupDone_(data);
   }).catch(function () {
     updateMyPickupConfirmBtn();
     showMyPickupMsg('err', 'เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่');
   });
+}
+
+function renderMyPickupDone_(data) {
+  myPickupItems = data.remaining || [];
+  document.getElementById('myPickupBody').style.display = 'none';
+  document.getElementById('myPickupAfter').style.display = 'block';
+  var done = document.getElementById('myPickupDoneMsg');
+  done.className = 'msg ok';
+  done.textContent = '✅ บันทึกแล้ว ' + data.confirmed + ' รายการ · บิล ' + data.billNo +
+    (data.billType ? ' (' + data.billType + ')' : '') + ' · วันที่ ' + data.pickupAt;
+
+  var resBox = document.getElementById('myPickupResultList');
+  resBox.innerHTML = '';
+  (data.results || []).forEach(function (r) {
+    var pct = r.total > 0 ? Math.min(100, Math.round(r.picked / r.total * 100)) : 100;
+    var full = Number(r.remaining) <= 0;
+    var row = document.createElement('div');
+    row.className = 'history-item-row';
+    row.innerHTML =
+      '<div class="pk-top"><div class="pk-customer">' + escapeHtml(r.product) + '</div>' +
+      '<span class="pk-pill ' + (full ? 'full' : 'left') + '">' + (full ? 'รับครบ' : 'เหลือ ' + escapeHtml(fmtQty_(r.remaining))) + '</span></div>' +
+      '<div class="meta-line">' + escapeHtml(r.customer) + ' · รับครั้งนี้ ' + escapeHtml(fmtQty_(r.qty)) + ' · รับแล้ว ' +
+        escapeHtml(fmtQty_(r.picked)) + '/' + escapeHtml(fmtQty_(r.total)) + (r.unit ? ' ' + escapeHtml(r.unit) : '') + '</div>' +
+      '<div class="pk-bar"><span style="width:' + pct + '%"></span></div>';
+    resBox.appendChild(row);
+  });
+
+  var remainBox = document.getElementById('myPickupRemainBox');
+  if (myPickupItems.length === 0) {
+    remainBox.style.display = 'none';
+    done.textContent += pkOrderNo ? '\nใบนี้ไม่มีของค้างในร้านแล้ว 🎉' : '\nไม่มีรายการค้างแล้ว 🎉';
+  } else {
+    remainBox.style.display = 'block';
+    document.getElementById('myPickupRemainTitle').textContent = 'ยังค้างอยู่ ' + myPickupItems.length + ' รายการ';
+    var list = document.getElementById('myPickupRemainList');
+    list.innerHTML = '';
+    myPickupItems.forEach(function (it) {
+      var row = document.createElement('div');
+      row.className = 'history-item-row';
+      row.innerHTML =
+        '<div class="pk-top"><div class="pk-customer">' + escapeHtml(it.customer) + '</div>' +
+        '<span class="days-badge ' + escapeHtml(it.bucket) + '">' + escapeHtml(it.days) + ' วัน</span></div>' +
+        '<div class="pk-product">' + escapeHtml(it.product) + ' · ' + escapeHtml(qtyLine_(it)) + '</div>';
+      list.appendChild(row);
+    });
+  }
+  window.scrollTo(0, 0);
 }
 
 function renderOrderCard(o) {
@@ -1247,43 +1429,11 @@ function showWhoamiView() {
   document.getElementById('historyListView').style.display = 'none';
   document.getElementById('detailView').style.display = 'none';
   document.getElementById('historyDetailView').style.display = 'none';
-  document.getElementById('pickupView').style.display = 'none';
   document.getElementById('pickupListView').style.display = 'none';
   document.getElementById('myPickupView').style.display = 'none';
   document.getElementById('whoamiView').style.display = 'block';
   document.getElementById('whoamiDisplayName').textContent = liffDisplayName || '(ไม่มีชื่อแสดง)';
   document.getElementById('whoamiUserId').textContent = lineUserId;
-}
-
-function showPickupView() {
-  document.getElementById('tabsBox').style.display = 'none';
-  document.getElementById('listView').style.display = 'none';
-  document.getElementById('historyListView').style.display = 'none';
-  document.getElementById('detailView').style.display = 'none';
-  document.getElementById('historyDetailView').style.display = 'none';
-  document.getElementById('pickupListView').style.display = 'none';
-  document.getElementById('myPickupView').style.display = 'none';
-  document.getElementById('pickupView').style.display = 'block';
-}
-
-function showPickupMsg(type, text) {
-  var box = document.getElementById('pickupResultMsg');
-  box.className = 'msg ' + type;
-  box.textContent = text;
-}
-
-function renderPickupItems() {
-  var box = document.getElementById('pickupItemsList');
-  box.innerHTML = '';
-  pickupItems.forEach(function (it) {
-    var row = document.createElement('div');
-    row.className = 'history-item-row';
-    row.innerHTML =
-      '<div class="product">' + it.product + '</div>' +
-      '<div class="special-line">🎯 ลูกค้า ' + escapeHtml(it.customer) + '</div>' +
-      '<div class="compare"><span>' + it.qtyActual + ' ' + (it.unit || '') + '</span></div>';
-    box.appendChild(row);
-  });
 }
 
 /* วันนี้ตามเวลา Asia/Bangkok รูปแบบ YYYY-MM-DD — ใช้ร่วมกันทั้งหน้า mode=pickup และ mode=mypickup
@@ -1305,64 +1455,6 @@ var FUTURE_DATE_MSG = 'เลือกวันที่ในอนาคตไ
 // 'YYYY-MM-DD' เทียบเป็นข้อความได้ตรงๆ — ว่าง/ไม่ใช่วันที่ ถือว่าไม่เกินวันนี้ (ไปเช็ค "กรุณาเลือกวันที่" แยกต่างหาก)
 function isFutureDate_(dateStr) {
   return !!dateStr && String(dateStr) > todayDateStr_();
-}
-
-function loadPickupItems() {
-  document.getElementById('pickupOrderNo').textContent = 'เลขใบรับสินค้า: ' + liffOrderNo;
-  document.getElementById('pickupDateInput').value = todayDateStr_();
-  document.getElementById('pickupDateInput').max = todayDateStr_(); // กันเลือกวันที่ในอนาคต
-  apiGet('dsp_inb_getPickupItems', { orderNo: liffOrderNo, lineUserId: lineUserId }).then(function (data) {
-    if (!data.ok) {
-      showPickupMsg('err', data.error || 'ไม่สามารถโหลดรายการได้');
-      document.getElementById('pickupConfirmBtn').style.display = 'none';
-      return;
-    }
-    pickupItems = data.items || [];
-    renderPickupItems();
-    if (pickupItems.length === 0) {
-      showPickupMsg('ok', 'ไม่มีรายการที่ต้องยืนยัน (อาจยืนยันไปแล้ว หรือยังไม่ได้รับของเข้าร้าน)');
-      document.getElementById('pickupConfirmBtn').style.display = 'none';
-    }
-  }).catch(function () {
-    showPickupMsg('err', 'เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่');
-  });
-}
-
-function confirmPickup() {
-  var pickupDate = document.getElementById('pickupDateInput').value;
-  if (!pickupDate) {
-    showPickupMsg('err', 'กรุณาเลือกวันที่ลูกค้ามารับ');
-    return;
-  }
-  if (isFutureDate_(pickupDate)) {
-    showPickupMsg('err', FUTURE_DATE_MSG);
-    return;
-  }
-
-  var btn = document.getElementById('pickupConfirmBtn');
-  btn.disabled = true;
-  btn.textContent = 'กำลังบันทึก...';
-  var rowIndexes = pickupItems.map(function (it) { return it.rowIndex; });
-
-  apiGet('dsp_inb_confirmPickup', {
-    orderNo: liffOrderNo,
-    rowIndexes: JSON.stringify(rowIndexes),
-    pickupDate: pickupDate,
-    lineUserId: lineUserId
-  }).then(function (data) {
-    btn.textContent = 'ยืนยันลูกค้ามารับของแล้ว';
-    if (!data.ok) {
-      btn.disabled = false;
-      showPickupMsg('err', data.error || 'บันทึกไม่สำเร็จ');
-      return;
-    }
-    showPickupMsg('ok', '✅ บันทึกแล้ว — ลูกค้ามารับของเมื่อ ' + data.pickupAt);
-    btn.style.display = 'none';
-  }).catch(function () {
-    btn.disabled = false;
-    btn.textContent = 'ยืนยันลูกค้ามารับของแล้ว';
-    showPickupMsg('err', 'เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่');
-  });
 }
 
 function renderItemsList() {
@@ -1458,9 +1550,25 @@ document.getElementById('myPickupAll').addEventListener('change', function () {
   var on = this.checked;
   var checks = document.querySelectorAll('#myPickupItems .myPickupCheck');
   for (var i = 0; i < checks.length; i++) checks[i].checked = on;
+  onMyPickupSelectionChange();
+});
+document.getElementById('myPickupConfirmBtn').addEventListener('click', function () { confirmMyPickup(false); });
+document.getElementById('myPickupBill').addEventListener('input', function () {
+  pkBillTouched = true;
+  hideDupBox_();
   updateMyPickupConfirmBtn();
 });
-document.getElementById('myPickupConfirmBtn').addEventListener('click', confirmMyPickup);
+document.getElementById('myPickupBill').addEventListener('blur', function () {
+  var v = normalizeBill_(this.value);
+  if (v !== this.value) this.value = v; // แปลงเป็นตัวพิมพ์ใหญ่ + ตัดช่องว่างให้เห็น
+});
+document.getElementById('myPickupDupYes').addEventListener('click', function () { confirmMyPickup(true); });
+document.getElementById('myPickupDupNo').addEventListener('click', function () {
+  hideDupBox_();
+  var input = document.getElementById('myPickupBill');
+  input.focus();
+  input.select();
+});
 // เปลี่ยนวันที่แล้วเช็คทันที (input = ตอนพิมพ์/เลื่อน, change = ตอนเลือกจากปฏิทินแล้วปิด)
 document.getElementById('myPickupDate').addEventListener('input', updateMyPickupConfirmBtn);
 document.getElementById('myPickupDate').addEventListener('change', updateMyPickupConfirmBtn);
@@ -1468,7 +1576,6 @@ document.getElementById('myPickupContinueBtn').addEventListener('click', functio
   document.getElementById('myPickupMsg').className = 'msg';
   renderMyPickupSelect();
 });
-document.getElementById('pickupConfirmBtn').addEventListener('click', confirmPickup);
 document.getElementById('editBtn').addEventListener('click', openEditForm);
 document.getElementById('cancelReceiveBtn').addEventListener('click', cancelReceive);
 document.getElementById('editBackBtn').addEventListener('click', showHistoryDetailView);
@@ -1506,8 +1613,9 @@ liff.init({ liffId: LIFF_ID }).then(function () {
 }).then(function () {
   document.getElementById('loadingBox').style.display = 'none';
   if (liffMode === 'pickup' && liffOrderNo) {
-    showPickupView();
-    loadPickupItems();
+    pkOrderNo = liffOrderNo; // ปุ่ม "ของออกจากร้านแล้ว" บนการ์ดของเข้าร้าน → หน้าเดียวกับอัปเดตรายการของฉัน แต่เฉพาะใบนี้
+    showMyPickupView();
+    loadMyPickup();
   } else if (liffMode === 'whoami') {
     showWhoamiView();
   } else if (liffMode === 'mypickup') {
