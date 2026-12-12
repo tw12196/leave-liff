@@ -573,6 +573,28 @@
     <div class="selfpick-row">
       <button class="selfpick-link" id="selfPickBtn"></button>
     </div>
+
+    <!-- ยกเลิกเอกสารจากหน้าจัดคิว (เพิ่ม 12 ธ.ค. 2569) -->
+    <div class="selfpick-row hide" id="cancelDocRow">
+      <button class="selfpick-link" id="cancelDocBtn" style="color:#A8321F">🚫 บิลนี้ถูกยกเลิก · เอาออกจากคิว</button>
+    </div>
+
+    <div class="card danger hide" id="cancelDocBox">
+      <div class="label">ยกเลิกเอกสาร</div>
+      <div class="sub">ใบนี้จะหลุดออกจากคิวทันที และระบบจะแจ้ง LINE ให้เซลล์เจ้าของบิลทราบ</div>
+      <textarea id="cancelDocReason" rows="2" style="width:100%;margin-top:8px;padding:10px;border:1px solid #DAD6CC;border-radius:8px;font:inherit;box-sizing:border-box" placeholder="จำเป็นต้องกรอก: ยกเลิกเพราะอะไร เช่น ลูกค้ายกเลิกออเดอร์ / ทำใบลดหนี้แล้ว / เปิดบิลใหม่แทน"></textarea>
+      <button class="btn danger" id="cancelDocConfirmBtn" style="margin-top:10px">ยืนยันยกเลิกเอกสาร</button>
+      <button class="btn ghost sm" id="cancelDocCloseBtn" style="margin-top:8px">ไม่ยกเลิกแล้ว</button>
+    </div>
+
+    <div class="card grey hide" id="cancelDocCard">
+      <div class="label">🚫 เอกสารนี้ถูกยกเลิกแล้ว</div>
+      <div class="sub" id="cancelDocInfo"></div>
+    </div>
+
+    <div class="selfpick-row hide" id="uncancelRow">
+      <button class="selfpick-link undo" id="uncancelBtn">↩︎ ยกเลิกไม่ถูก · เอากลับเข้าคิว</button>
+    </div>
   </div>
 
   <!-- แผ่นเลือกวิธีลงคิว / แผ่นโทรก่อนปล่อยเที่ยว (เติมเนื้อหาด้วย JS) -->
@@ -1177,6 +1199,7 @@ function renderDoc() {
   syncConfirmGate();
   renderSelfPickup(d);
   renderUnqueue(d);
+  renderCancelDoc(d);
   renderDepart(d);
   renderSiteSiblings(d);
   renderPlanSection(d);   // ต้องอยู่ท้ายสุด — ซ่อน/เปลี่ยนปุ่มบันทึกคิวรถตามสถานะแผน
@@ -1645,6 +1668,113 @@ function onUnqueue() {
     btn.disabled = false;
     btn.textContent = 'ยืนยันยกเลิกการจัดคิว';
   });
+}
+
+/* ---------- ยกเลิกเอกสารจากหน้าจัดคิว (เพิ่ม 12 ธ.ค. 2569) ----------
+   ที่มา: เซลล์ยกเลิกบิลในระบบบัญชีแล้วไม่กดยกเลิกในหน้าเว็บเซลล์ บิลจึงค้างในคิวตลอดไป
+   คนจัดเที่ยวรถบอกเซลล์แล้วก็ยังไม่ถูกกด จึงเปิดให้กดเองได้
+   แต่ต้องบอกเหตุผล และระบบจะแจ้ง LINE ให้เซลล์เจ้าของบิลทราบทุกครั้ง
+
+   คนละเรื่องกับปุ่ม "ยกเลิกการจัดคิวรถ" ด้านบน — อันนั้นถอดคนขับออกแต่บิลยังอยู่ในคิว
+   อันนี้คือทั้งใบจบ ไม่ต้องส่งแล้ว */
+function canCancelDoc(d) {
+  if (!d || d.found === false || !d.doc || d.cancelled) return false;
+  // อนุญาตชุดเดียวกับ dspSetCancelled_ ฝั่งเซิร์ฟเวอร์ ใบที่ยืนยันส่งแล้วต้องไปทำที่หน้าเว็บเซลล์
+  var st = String(d.status || '');
+  return (st === 'รอจัดคิว' || st === 'จัดคิวแล้ว' || st === 'ลูกค้ารับเอง' || st === 'อยู่ระหว่างจัดส่ง');
+}
+
+function renderCancelDoc(d) {
+  var show = canCancelDoc(d);
+  var on   = !!(d && d.cancelled);
+
+  $('cancelDocRow').classList.toggle('hide', !show);
+  if (!show) {
+    $('cancelDocBox').classList.add('hide');
+    $('cancelDocReason').value = '';
+  }
+
+  $('cancelDocCard').classList.toggle('hide', !on);
+  $('uncancelRow').classList.toggle('hide', !on);
+  if (on) {
+    var who = [];
+    if (d.cancelledBy) who.push('โดย ' + d.cancelledBy);
+    if (d.cancelledAt) who.push(d.cancelledAt);
+    $('cancelDocInfo').textContent = 'ไม่ต้องจัดรถให้ใบนี้'
+      + (who.length ? ' (' + who.join(' · ') + ')' : '');
+  }
+}
+
+function openCancelDocBox() {
+  $('cancelDocReason').value = '';
+  $('cancelDocBox').classList.remove('hide');
+  $('cancelDocRow').classList.add('hide');
+  $('cancelDocReason').focus();
+}
+
+function closeCancelDocBox() {
+  $('cancelDocBox').classList.add('hide');
+  $('cancelDocReason').value = '';
+  if (canCancelDoc(state.doc)) $('cancelDocRow').classList.remove('hide');
+}
+
+function onCancelDoc() {
+  var d = state.doc;
+  if (!d || !d.doc) return;
+
+  var reason = $('cancelDocReason').value.trim();
+  if (!reason) {
+    toast('กรุณากรอกเหตุผลที่ยกเลิกเอกสาร', true);
+    $('cancelDocReason').focus();
+    return;
+  }
+
+  if (!window.confirm('ยกเลิกเอกสาร ' + d.doc + ' ?\n\nไซต์: ' + (d.site || '-')
+      + '\nเหตุผล: ' + reason
+      + '\n\nระบบจะแจ้ง LINE ให้เซลล์' + (d.savedBy ? (' ' + d.savedBy) : '') + ' ทราบ')) return;
+
+  var btn = $('cancelDocConfirmBtn');
+  btn.disabled = true;
+  btn.textContent = 'กำลังยกเลิก...';
+
+  api('dsp_cancel', { doc: d.doc, on: true, reason: reason, by: state.profile.displayName })
+    .then(function (res) {
+      toast('ยกเลิกเอกสารแล้ว' + (res && res.salesMessage ? (' · ' + res.salesMessage) : ''));
+      closeCancelDocBox();
+      return api('dsp_doc', { doc: d.doc });
+    }).then(function (res) {
+      state.doc = res;
+      renderDoc(res);
+      loadQueue();
+    }).catch(function (e) {
+      toast(e.message, true);
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = 'ยืนยันยกเลิกเอกสาร';
+    });
+}
+
+function onUncancelDoc() {
+  var d = state.doc;
+  if (!d || !d.doc) return;
+  if (!window.confirm('เอา ' + d.doc + ' กลับเข้าคิวรถอีกครั้ง?')) return;
+
+  var btn = $('uncancelBtn');
+  btn.disabled = true;
+
+  api('dsp_cancel', { doc: d.doc, on: false, by: state.profile.displayName })
+    .then(function () {
+      return api('dsp_doc', { doc: d.doc });
+    }).then(function (res) {
+      state.doc = res;
+      renderDoc(res);
+      toast('เอากลับเข้าคิวรถแล้วค่ะ');
+      loadQueue();
+    }).catch(function (e) {
+      toast(e.message, true);
+    }).then(function () {
+      btn.disabled = false;
+    });
 }
 
 function renderSelfPickup(d) {
@@ -2551,6 +2681,10 @@ document.addEventListener('DOMContentLoaded', function () {
   $('unqueueBtn').addEventListener('click', openUnqueueBox);
   $('unqueueConfirmBtn').addEventListener('click', onUnqueue);
   $('unqueueCancelBtn').addEventListener('click', closeUnqueueBox);
+  $('cancelDocBtn').addEventListener('click', openCancelDocBox);
+  $('cancelDocConfirmBtn').addEventListener('click', onCancelDoc);
+  $('cancelDocCloseBtn').addEventListener('click', closeCancelDocBox);
+  $('uncancelBtn').addEventListener('click', onUncancelDoc);
   $('clearDepartBtn').addEventListener('click', openClearDepartBox);
   $('clearDepartConfirmBtn').addEventListener('click', onClearDepart);
   $('clearDepartCancelBtn').addEventListener('click', closeClearDepartBox);
