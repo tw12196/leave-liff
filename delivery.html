@@ -21,6 +21,7 @@ background: #fff; border-radius: 14px; padding: 20px; margin-top: 12px;
 box-shadow: 0 1px 3px rgba(0,0,0,0.08); text-align: center;
 }
 .doc-number { font-size: 22px; font-weight: 700; color: #1a7a4c; letter-spacing: 0.5px; }
+.site-name { font-size: 20px; font-weight: 700; color: #1a7a4c; line-height: 1.35; }
 .loc-badge {
 display: inline-block; background: #eef6f1; color: #1a7a4c;
 font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px;
@@ -128,6 +129,7 @@ let currentAllowedLocs = null; // [] หรือ null = ยังไม่ท�
 // ข้อมูลรูปที่แนบ (บีบอัด/หรือไฟล์ดิบแล้วแต่กรณี) — เก็บเป็นลิสต์เพื่อรองรับหลายรูป รอตอนกดยืนยัน
 let currentPhotoList = []; // [{ base64, mime, dataUrl }, ...]
 let keepPhotosOnce = false; // true = ห้ามล้างรูปตอนวาดการ์ดใหม่ (ใช้ตอนเด้งไปยืนยันบิลถัดไปของเที่ยวเดียวกัน)
+let tripDocs = []; // เลขบิลอื่นในงานเดียวกัน (จาก dsp_relateddocs) — [] = งานนี้มีบิลใบเดียว
 let currentDispatchInfo = null; // ข้อมูลคิวจัดส่งของเอกสารใบนี้ (จาก dsp_doc) — null = ยังไม่ได้ดึง/ดึงไม่สำเร็จ/ไม่มีในคิว
 let currentIsDesignatedEditor = true; // ผู้ใช้ปัจจุบันเป็น 1 ใน 5 คนที่มีสิทธิ์แก้ไขข้อมูล หรือแค่กดส่งของเพิ่มเติม (top-up)
 
@@ -516,6 +518,7 @@ return `
 <div id="siblingBox" style="display:none;"></div>
 <button class="btn btn-full" id="btnFull">✅ ส่งครบถ้วน</button>
 <button class="btn btn-partial" id="btnPartial">⚠️ ส่งไม่ครบ / มีปัญหา</button>
+<div id="pickBox" style="display:none;"></div>
 <div id="partialForm" style="display:none;">
 <label class="required">จำนวนที่ส่งจริง</label>
 <input type="text" id="qtyActual" placeholder="เช่น 55 แผ่น (จากทั้งหมด 60 แผ่น)" value="${prefill.qtyActual || ''}">
@@ -566,6 +569,7 @@ ${existing.canTopUp ? '<button class="btn btn-full" id="btnTopUpData" style="mar
 
 appDiv.innerHTML = `
 <div class="card">
+<div id="siteName" class="site-name" style="display:none;"></div>
 <div class="doc-number">${currentDocNumber}</div>
 ${locBadgeHtml()}
 <div class="hint">กรุณาเทียบเลขที่นี้กับใบเบิกสินค้าในมือ<br>ก่อนกดยืนยัน</div>
@@ -594,9 +598,8 @@ if (err) { notifyError_(err); return; }
 submitConfirmation("ครบ", null, null, null, getCheckedSiblingDocs_());
 };
 document.getElementById("btnPartial").onclick = () => {
-document.getElementById("partialForm").style.display = "block";
-document.getElementById("btnFull").style.display = "none";
-document.getElementById("btnPartial").style.display = "none";
+if (tripDocs.length) { renderProblemPicker_(); return; }
+openPartialForm_();
 };
 document.getElementById("btnSubmitPartial").onclick = () => {
 const commonErr = validateCommonFields();
@@ -888,11 +891,38 @@ function dispatchHintBox_(bg, border, color, text) {
 return `<div style="margin-top:8px; padding:8px 10px; border-radius:8px; font-size:13px; line-height:1.5; background:${bg}; border:1px solid ${border}; color:${color};">${text}</div>`;
 }
 
+/* หัวการ์ดเป็นชื่อหน่วยงาน (ไซต์จัดส่ง) ให้ตรงกับหัวการ์ดใน LINE — ที่ที่ต้องไปสำคัญกว่าเลขบิล
+   เลขที่เอกสารไม่ได้หายไปไหน แค่ย้ายลงมาเป็นบรรทัดรอง ยังเทียบกับใบเบิกในมือได้อยู่
+   บิลที่ไม่ได้อยู่ในคิวจัดส่ง (ไม่มีชื่อไซต์) → หน้าตาเดิมทุกประการ
+   ห้าม throw — หัวการ์ดเป็นของเสริม พังแล้วต้องไม่กระทบฟอร์มหลัก */
+function applySiteHeading_(rec) {
+try {
+const el = document.getElementById("siteName");
+if (!el || !rec) return;
+let name = String(rec.site || "").trim();
+if (!name) return;
+const plot = String(rec.plot || "").trim();
+if (plot) name += " (" + plot + ")";
+el.textContent = name;
+el.style.display = "block";
+const docEl = document.querySelector("#app .card .doc-number");
+if (docEl) {
+docEl.style.fontSize = "15px";
+docEl.style.color = "#6b7a73";
+docEl.style.marginTop = "4px";
+}
+} catch (errSite) {
+// เงียบ
+}
+}
+
 async function applyDispatchAutofill_() {
 try {
 const rec = await fetchDispatchDoc_(currentDocNumber);
 currentDispatchInfo = rec;
 if (!rec) return; // ไม่มีในคิว / ต่อไม่ติด → เงียบ ไม่ต้องบอกอะไรพนักงาน
+
+applySiteHeading_(rec); // ต้องอยู่ก่อนทุก return ข้างล่าง หัวการ์ดต้องขึ้นเสมอไม่ว่าจะเติมคนขับได้หรือไม่
 
 maybeAskDepartTime_(rec); // ถามเวลารถออก ถ้าเที่ยวนี้ไม่มี — แยกอิสระจาก auto-fill ด้านล่าง
 
@@ -1020,28 +1050,81 @@ async function applySiblingBox_() {
 try {
 const related = await fetchRelatedDocs_(currentDocNumber);
 if (!related || !related.length) return;
+tripDocs = related.map(function (r) { return String(r.doc); });
+const all = [currentDocNumber].concat(tripDocs);
 const box = document.getElementById("siblingBox");
-if (!box) return;
-const rowsHtml = related.map(function (r) {
-return `<label style="display:flex;align-items:center;gap:9px;padding:7px 2px;font-size:14px;cursor:pointer;">
-<input type="checkbox" class="sibling-chk" value="${r.doc}" checked style="width:19px;height:19px;flex:0 0 19px;">
-<span>${r.doc}</span></label>`;
-}).join("");
-box.innerHTML = `<div style="background:#E8F3EC;border:1px solid #BCDFC9;border-radius:10px;padding:12px;margin-top:14px;">
-<div style="font-size:13.5px;font-weight:700;color:#0B5C46;margin-bottom:6px;">📦 ไปส่งที่เดียวกัน ยืนยันพร้อมกันเลยไหม</div>
-${rowsHtml}
-<div style="font-size:11.5px;color:#4A6B58;margin-top:4px;">ถ้าใบไหนยังไม่ได้ลง ให้ติ๊กออก เดี๋ยวระบบพาไปกรอกให้ทีหลัง</div>
+if (box) {
+box.innerHTML = `<div style="background:#E8F3EC;border:1px solid #BCDFC9;border-radius:10px;padding:12px;margin-top:14px;text-align:left;">
+<div style="font-size:13.5px;font-weight:700;color:#0B5C46;margin-bottom:5px;">\u{1F4E6} งานนี้มี ${all.length} บิล ไปส่งจุดเดียวกัน</div>
+<div style="font-size:13px;line-height:1.7;">${all.join("<br>")}</div>
 </div>`;
 box.style.display = "block";
+}
+const bFull = document.getElementById("btnFull");
+if (bFull) {
+bFull.innerHTML = `\u2705 ส่งครบถ้วนทุกบิล<span style="display:block;font-size:11.5px;font-weight:500;opacity:.9;margin-top:2px;">ปิดงานทั้ง ${all.length} ใบในคราวเดียว</span>`;
+}
 } catch (err) {
 // เงียบ ไม่ให้กระทบฟอร์มหลัก
 }
 }
 
-// คืนเฉพาะเลขที่เอกสารที่คนขับยังติ๊กค้างไว้ ถ้าไม่มีกล่องนี้เลยจะคืน [] ทำงานเหมือนเดิม
+// ใบอื่นในงานเดียวกันที่จะถูกปิดไปพร้อมกันตอนกด "ส่งครบถ้วนทุกบิล"
 function getCheckedSiblingDocs_() {
-const nodes = document.querySelectorAll(".sibling-chk:checked");
-return Array.prototype.map.call(nodes, function (n) { return n.value; });
+return tripDocs.slice();
+}
+
+/* เปิดฟอร์มกรอกรายละเอียดส่งไม่ครบของใบที่หน้าจอเปิดอยู่ — ตรรกะเดิมทุกประการ */
+function openPartialForm_() {
+const pick = document.getElementById("pickBox");
+if (pick) { pick.style.display = "none"; pick.innerHTML = ""; }
+document.getElementById("partialForm").style.display = "block";
+document.getElementById("btnFull").style.display = "none";
+document.getElementById("btnPartial").style.display = "none";
+}
+
+/* งานที่มีหลายบิล — ถามก่อนว่าใบไหนมีปัญหา แทนที่จะให้อ่านรายการแล้วติ๊กออกตั้งแต่เปิดหน้ามา
+   ใบที่ไม่ติ๊ก = ส่งครบถ้วน บันทึกรวดเดียว · ใบที่ติ๊ก = ปล่อยค้างไว้ ให้กล่องเดิมหลังบันทึกพาไปกรอกทีละใบ
+   แต่ละคำขอยังเป็นสถานะเดียวเหมือนเดิม จึงไม่ต้องแก้หลังบ้านแม้แต่บรรทัดเดียว */
+function renderProblemPicker_() {
+const all = [currentDocNumber].concat(tripDocs);
+const box = document.getElementById("pickBox");
+if (!box) return;
+const rows = all.map(function (d) {
+return `<label style="display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:14px;cursor:pointer;">
+<input type="checkbox" class="prob-chk" value="${d}" style="width:20px;height:20px;flex:0 0 20px;">
+<span>${d}</span></label>`;
+}).join("");
+box.innerHTML = `<div style="background:#FBEFE6;border:1px solid #E8C4A4;border-radius:10px;padding:12px;margin-top:14px;text-align:left;">
+<div style="font-size:13.5px;font-weight:700;color:#B4531A;margin-bottom:4px;">\u26A0\uFE0F ใบไหนส่งไม่ครบ หรือมีปัญหา</div>
+<div style="font-size:11.5px;color:#8A6A52;margin-bottom:6px;">ใบที่ไม่ติ๊กจะถูกบันทึกเป็น ส่งครบถ้วน</div>
+${rows}
+<div style="font-size:11.5px;color:#8A6A52;margin-top:6px;">กดบันทึกแล้ว ระบบจะปิดใบที่ไม่ติ๊กให้ก่อน แล้วพาไปกรอกรายละเอียดของใบที่ติ๊กทีละใบ</div>
+<button type="button" class="btn btn-full" id="btnPickSave">บันทึก</button>
+<button type="button" class="btn btn-partial" id="btnPickBack">ย้อนกลับ</button>
+</div>`;
+box.style.display = "block";
+document.getElementById("btnFull").style.display = "none";
+document.getElementById("btnPartial").style.display = "none";
+
+document.getElementById("btnPickBack").onclick = function () {
+box.style.display = "none";
+box.innerHTML = "";
+document.getElementById("btnFull").style.display = "block";
+document.getElementById("btnPartial").style.display = "block";
+};
+
+document.getElementById("btnPickSave").onclick = function () {
+const bad = Array.prototype.map.call(document.querySelectorAll(".prob-chk:checked"), function (n) { return n.value; });
+if (!bad.length) { notifyError_("ยังไม่ได้เลือกใบที่มีปัญหา ถ้าส่งครบทุกใบให้กดย้อนกลับแล้วกดปุ่มเขียว"); return; }
+const commonErr = validateCommonFields();
+if (commonErr) { notifyError_(commonErr); return; }
+const ok = all.filter(function (d) { return bad.indexOf(d) < 0; });
+if (!ok.length) { openPartialForm_(); return; }
+const main = ok.indexOf(currentDocNumber) >= 0 ? currentDocNumber : ok[0];
+const extras = ok.filter(function (d) { return d !== main; });
+submitConfirmation("ครบ", null, null, null, extras, main);
+};
 }
 
 function validateCommonFields() {
@@ -1146,14 +1229,14 @@ await recoverAfterSubmitTimeout_(payload, () => attemptSubmitConfirmation_(paylo
 }
 }
 
-async function submitConfirmation(status, qtyActual, reason, nextAction, extraDocs) {
+async function submitConfirmation(status, qtyActual, reason, nextAction, extraDocs, mainDoc) {
 const deliveryMethod = getResolvedDeliveryMethod();
 const deliveryDate = document.getElementById("deliveryDate").value;
 const deliveryTime = document.getElementById("deliveryTime").value;
 const photos = currentPhotoList.map((p) => ({ base64: p.base64, mimeType: p.mime }));
 const payload = {
 action: "confirm",
-docNumber: currentDocNumber,
+docNumber: mainDoc || currentDocNumber,
 loc: currentLoc,
 status: status,
 qtyActual: qtyActual || "",
