@@ -1064,6 +1064,12 @@ const bFull = document.getElementById("btnFull");
 if (bFull) {
 bFull.innerHTML = `\u2705 ส่งครบถ้วนทุกบิล<span style="display:block;font-size:11.5px;font-weight:500;opacity:.9;margin-top:2px;">ปิดงานทั้ง ${all.length} ใบในคราวเดียว</span>`;
 }
+/* งานหลายบิล — เลขที่ด้านบนบอกได้ใบเดียว ซ้ำซ้อนกับรายการครบทุกใบในกล่องเขียว และชวนเข้าใจผิดว่า
+   หน้านี้เป็นของใบนั้นใบเดียว จึงซ่อนไป แล้วชี้ให้ไปเทียบที่กล่องเขียวแทน (บิลใบเดียวไม่กระทบ) */
+const docEl = document.querySelector("#app .card .doc-number");
+if (docEl) docEl.style.display = "none";
+const hintEl = document.querySelector("#app .card .hint");
+if (hintEl) hintEl.innerHTML = `เทียบเลขที่บิลทั้ง ${all.length} ใบด้านล่าง<br>กับใบเบิกสินค้าในมือก่อนกดยืนยัน`;
 } catch (err) {
 // เงียบ ไม่ให้กระทบฟอร์มหลัก
 }
