@@ -832,7 +832,7 @@ try {
 if (!DISPATCH_API_URL || !docNumber) return null;
 const payload = encodeURIComponent(JSON.stringify({ doc: docNumber }));
 const url = `${DISPATCH_API_URL}?action=dsp_doc&payload=${payload}`;
-const res = await fetchWithTimeout_(url, { method: "GET" }, 8000);
+const res = await fetchWithTimeout_(url, { method: "GET" }, 20000);
 if (!res || !res.ok) return null;
 const data = await res.json();
 if (!data) return null;
@@ -1150,7 +1150,7 @@ if (!DISPATCH_API_URL || !docNumber) return [];
 const grpFromUrl = getGrpFromUrl();
 const payload = encodeURIComponent(JSON.stringify(grpFromUrl ? { doc: docNumber, grp: grpFromUrl } : { doc: docNumber }));
 const url = `${DISPATCH_API_URL}?action=dsp_relateddocs&payload=${payload}`;
-const res = await fetchWithTimeout_(url, { method: "GET" }, 8000);
+const res = await fetchWithTimeout_(url, { method: "GET" }, 20000);
 if (!res || !res.ok) return [];
 const data = await res.json();
 if (!data) return [];
