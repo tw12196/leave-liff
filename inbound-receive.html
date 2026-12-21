@@ -374,7 +374,7 @@
     <div class="card">
       <label class="pk-field-label" for="myPickupBill">เลขที่บิล <span style="color:#a3231c">*</span></label>
       <input type="text" id="myPickupBill" class="pk-text-input" placeholder="เช่น IV691203-0318" autocomplete="off" autocapitalize="characters" maxlength="20" />
-      <div class="pk-hint">บิลเงินสด CV/CB · บิลเงินเชื่อ IV/IN — บิลต่างใบกัน ให้ยืนยันแยกรอบ</div>
+      <div class="pk-hint">บิลเงินสด CV/CB · บิลเงินเชื่อ IV/IN — บิลต่างใบกัน ให้ยืนยันแยกรอบ · ของชดเชย (ไม่มีบิล) ที่ทะเบียนระบุว่า "ชดเชย" ใช้คำว่า ชดเชย แทนเลขบิลได้</div>
       <div class="msg" id="myPickupBillWarn"></div>
       <label class="pk-field-label" for="myPickupDate" style="margin-top:14px;">วันที่ของออกจากร้าน (ลูกค้ามารับ / ร้านไปส่ง)</label>
       <input type="date" id="myPickupDate" style="width:100%; padding:10px; font-size:16px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box;" />
@@ -730,6 +730,17 @@ function normalizeBill_(s) {
   return String(s || '').toUpperCase().replace(/\s+/g, '');
 }
 
+/* 21 ธ.ค. 2569: ของชดเชยให้ลูกค้า (ไม่มีบิลขาย) — จัดซื้อพิมพ์ "ชดเชย" ในช่องเลขบิลขาย DCC ของทะเบียน
+ * เซลล์พิมพ์ "ชดเชย" แทนเลขบิลได้เฉพาะเมื่อ "ทุกรายการที่ติ๊ก" มีค่านั้นในทะเบียน (backend เช็คซ้ำ) — รายการอื่นยังบังคับเลขบิล */
+var NOBILL_WORD = 'ชดเชย';
+function nobillAllowed_() {
+  var chosen = selectedMyPickupIdx_();
+  return chosen.length > 0 && chosen.every(function (idx) { return normalizeBill_(myPickupItems[idx].billRef) === NOBILL_WORD; });
+}
+function isBillOk_(bill) {
+  return BILL_RE.test(bill) || (bill === NOBILL_WORD && nobillAllowed_());
+}
+
 function fmtQty_(n) {
   var x = Number(n);
   if (isNaN(x)) return String(n);
@@ -888,10 +899,12 @@ function onMyPickupSelectionChange() {
 function checkMyPickupBill_() {
   var bill = normalizeBill_(document.getElementById('myPickupBill').value);
   var warn = document.getElementById('myPickupBillWarn');
-  var ok = BILL_RE.test(bill);
+  var ok = isBillOk_(bill);
   if (bill && !ok) {
     warn.className = 'msg err';
-    warn.textContent = 'รูปแบบเลขบิลไม่ถูกต้อง ต้องเป็น CV, CB, IV หรือ IN ตามด้วยเลข 6 หลัก ขีด เลข 4 หลัก เช่น IV691203-0318';
+    warn.textContent = bill === NOBILL_WORD
+      ? 'ใช้คำว่า "ชดเชย" แทนเลขบิลได้เฉพาะรายการที่ทะเบียนระบุเลขบิลขายว่า "ชดเชย" — รายการที่ติ๊กไว้ต้องกรอกเลขบิล'
+      : 'รูปแบบเลขบิลไม่ถูกต้อง ต้องเป็น CV, CB, IV หรือ IN ตามด้วยเลข 6 หลัก ขีด เลข 4 หลัก เช่น IV691203-0318';
   } else {
     warn.className = 'msg';
     warn.textContent = '';
@@ -955,7 +968,7 @@ function confirmMyPickup(allowDupBill) {
   var pickupDate = document.getElementById('myPickupDate').value;
   var billNo = normalizeBill_(document.getElementById('myPickupBill').value);
   if (!items || items.length === 0) return;
-  if (!BILL_RE.test(billNo)) { checkMyPickupBill_(); showMyPickupMsg('err', 'กรุณากรอกเลขที่บิลให้ถูกรูปแบบ'); return; }
+  if (!isBillOk_(billNo)) { checkMyPickupBill_(); showMyPickupMsg('err', 'กรุณากรอกเลขที่บิลให้ถูกรูปแบบ'); return; }
   if (!pickupDate) { showMyPickupMsg('err', 'กรุณาเลือกวันที่ของออกจากร้าน'); return; }
   if (refreshMyPickupDate_()) { showMyPickupMsg('err', FUTURE_DATE_MSG); return; } // กันไว้ก่อนส่ง ไม่ต้องรอ backend ตอบ error
 
@@ -1004,8 +1017,9 @@ function renderMyPickupDone_(data) {
   document.getElementById('myPickupAfter').style.display = 'block';
   var done = document.getElementById('myPickupDoneMsg');
   done.className = 'msg ok';
-  done.textContent = '✅ บันทึกแล้ว ' + data.confirmed + ' รายการ · บิล ' + data.billNo +
-    (data.billType ? ' (' + data.billType + ')' : '') + ' · วันที่ ' + data.pickupAt;
+  done.textContent = '✅ บันทึกแล้ว ' + data.confirmed + ' รายการ · ' +
+    (data.billNo === NOBILL_WORD ? 'ชดเชย (ไม่มีบิล)' : 'บิล ' + data.billNo + (data.billType ? ' (' + data.billType + ')' : '')) +
+    ' · วันที่ ' + data.pickupAt;
 
   var resBox = document.getElementById('myPickupResultList');
   resBox.innerHTML = '';
