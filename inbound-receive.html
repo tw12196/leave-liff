@@ -305,6 +305,13 @@
   .pk-bar { height: 6px; border-radius: 3px; background: #ede9fe; margin-top: 6px; overflow: hidden; }
   .pk-bar span { display: block; height: 100%; background: #7c3aed; }
   .pk-left-text { color: #c2410c; font-weight: 700; }
+  /* 21 ธ.ค. 2569 — แก้ไขรายการที่ยืนยันแล้ว */
+  .pk-plain-input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+  .mp-edit-btn { align-self: flex-start; padding: 7px 16px; font-size: 14px; border: 1px solid #06c755; border-radius: 8px; background: #fff; color: #06a64a; font-weight: 600; cursor: pointer; }
+  .mp-lock { font-size: 12px; color: #999; }
+  .mp-edited { font-size: 12px; color: #8a5a00; background: #fff6e0; border-radius: 6px; padding: 4px 8px; }
+  .mp-edited summary { cursor: pointer; }
+  .mp-edited div { margin-top: 4px; word-break: break-word; }
   .check-all { display: flex; gap: 10px; align-items: center; font-size: 14px; font-weight: 600; padding-bottom: 8px; border-bottom: 1px solid #eee; }
   .check-all input { width: 22px; height: 22px; }
 </style>
@@ -365,6 +372,11 @@
 <div id="myPickupView" style="display:none">
   <h1 id="myPickupTitle">🚚 อัปเดตรายการของฉัน</h1>
   <div class="meta-line" id="myPickupSalesName" style="margin-bottom:12px;"></div>
+  <div class="tabs" id="mpTabs" style="display:none">
+    <button class="tab active" id="mpTabWait">ค้างในร้าน</button>
+    <button class="tab" id="mpTabDone">ที่ยืนยันแล้ว</button>
+  </div>
+  <div id="mpWaitPane">
   <div id="myPickupLoading" class="loading">กำลังโหลด...</div>
   <div id="myPickupBody" style="display:none">
     <div class="card">
@@ -397,6 +409,41 @@
     </div>
   </div>
   <div id="myPickupEmpty" class="empty-msg" style="display:none">คุณไม่มีรายการค้าง</div>
+  </div>
+  <!-- 21 ธ.ค. 2569: แท็บ "ที่ยืนยันแล้ว" — แก้จำนวน/วันที่/เลขบิลของรายการที่เซลล์ยืนยันไปแล้ว (ต้องมีเหตุผล · ไม่ส่งการ์ดแจ้งใคร) -->
+  <div id="mpDonePane" style="display:none">
+    <div id="mpDoneLoading" class="loading">กำลังโหลด...</div>
+    <div id="mpDoneListBox" style="display:none">
+      <div class="meta-line" id="mpDoneHint" style="margin-bottom:8px;"></div>
+      <div class="card" id="mpDoneList"></div>
+    </div>
+    <div id="mpDoneEmpty" class="empty-msg" style="display:none">ไม่มีรายการที่ยืนยันในช่วงที่แก้ไขได้</div>
+    <div id="mpEditBox" style="display:none">
+      <button class="back-btn" id="mpEditBack">‹ กลับไปรายการ</button>
+      <div class="card">
+        <h2 id="mpEditTitle" style="margin-top:0;"></h2>
+        <div class="meta-line" id="mpEditMeta"></div>
+        <label class="pk-field-label" for="mpEditQty" style="margin-top:14px;">จำนวนที่รับรอบนี้</label>
+        <input type="number" id="mpEditQty" class="pk-plain-input" inputmode="decimal" step="any" min="0" />
+        <div class="pk-hint" id="mpEditQtyHint"></div>
+        <label class="pk-field-label" for="mpEditDate" style="margin-top:14px;">วันที่ของออกจากร้าน</label>
+        <input type="date" id="mpEditDate" class="pk-plain-input" />
+        <label class="pk-field-label" for="mpEditBill" style="margin-top:14px;">เลขที่บิล</label>
+        <input type="text" id="mpEditBill" class="pk-text-input" autocomplete="off" autocapitalize="characters" maxlength="20" />
+        <label class="check-all" id="mpEditSameWrap" style="display:none; margin-top:8px;"><input type="checkbox" id="mpEditSame" /> <span id="mpEditSameText"></span></label>
+        <label class="pk-field-label" for="mpEditReason" style="margin-top:14px;">เหตุผลที่แก้ <span style="color:#a3231c">*</span></label>
+        <input type="text" id="mpEditReason" class="pk-plain-input" maxlength="200" placeholder="เช่น พิมพ์เลขบิลผิด" autocomplete="off" />
+        <div class="pk-hint">ระบบจะเก็บค่าเดิม ค่าใหม่ เหตุผล และชื่อผู้แก้ไว้ในประวัติ</div>
+      </div>
+      <div class="dup-box" id="mpEditDupBox" style="display:none">
+        <div id="mpEditDupText"></div>
+        <button class="primary" id="mpEditDupYes">ใช่ ใช้บิลนี้ซ้ำ</button>
+        <button class="secondary" id="mpEditDupNo">แก้เลขบิล</button>
+      </div>
+      <button class="primary" id="mpEditSave">บันทึกการแก้ไข</button>
+      <button class="secondary" id="mpEditCancel">ยกเลิก</button>
+    </div>
+  </div>
   <div class="msg" id="myPickupMsg"></div>
 </div>
 
@@ -776,6 +823,7 @@ function loadMyPickup() {
   document.getElementById('myPickupTitle').textContent = pkOrderNo ? '🚚 ของออกจากร้าน · ใบ ' + pkOrderNo : '🚚 อัปเดตรายการของฉัน';
   document.getElementById('myPickupDate').value = todayDateStr_();
   document.getElementById('myPickupDate').max = todayDateStr_(); // ย้อนหลังได้ อนาคตไม่ได้
+  document.getElementById('mpTabs').style.display = pkOrderNo ? 'none' : 'flex'; // แท็บ "ที่ยืนยันแล้ว" มีเฉพาะหน้ารายการของฉัน
   var req = pkOrderNo
     ? apiGet('dsp_inb_getPickupItems', { orderNo: pkOrderNo, lineUserId: lineUserId })
     : apiGet('dsp_inb_getMyPickupItems', { lineUserId: lineUserId });
@@ -794,6 +842,189 @@ function loadMyPickup() {
     showMyPickupMsg('err', 'เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่');
   });
 }
+
+/* ================= แก้ไขรายการที่ยืนยันแล้ว (21 ธ.ค. 2569) =================
+ * แท็บ "ที่ยืนยันแล้ว" ในหน้า ?mode=mypickup: เซลล์เห็นของตัวเอง (คลังเห็นทั้งหมด) ย้อนหลัง 14 วัน
+ * แก้ได้ 3 อย่าง: จำนวน (เฉพาะรอบล่าสุดของรายการ) · วันที่ · เลขบิล — ต้องกรอกเหตุผล · ไม่ส่งการ์ดแจ้งใคร
+ * ส่งเฉพาะช่องที่เปลี่ยนไป backend ตรวจกฎซ้ำทั้งหมด (dsp_inb_listMyPickupLog / dsp_inb_editPickup)
+ * ======================================================================== */
+var mpDoneItems = [];
+var mpEditIdx = -1;
+var mpEditBusy = false;
+var mpWaitStale = false; // แก้ไขแล้ว → รายการค้างในร้านเปลี่ยน ให้โหลดใหม่ตอนกลับไปแท็บ "ค้างในร้าน"
+
+function mpEl_(id) { return document.getElementById(id); }
+
+function mpShowPane_(which) {
+  var done = which === 'done';
+  mpEl_('mpWaitPane').style.display = done ? 'none' : 'block';
+  mpEl_('mpDonePane').style.display = done ? 'block' : 'none';
+  mpEl_('mpTabWait').className = 'tab' + (done ? '' : ' active');
+  mpEl_('mpTabDone').className = 'tab' + (done ? ' active' : '');
+  var m = mpEl_('myPickupMsg'); m.className = 'msg'; m.textContent = '';
+  if (done) loadMyPickupLog_();
+  else if (mpWaitStale) { mpWaitStale = false; loadMyPickup(); }
+}
+
+function loadMyPickupLog_() {
+  mpEl_('mpDoneLoading').style.display = 'block';
+  mpEl_('mpDoneListBox').style.display = 'none';
+  mpEl_('mpDoneEmpty').style.display = 'none';
+  mpEl_('mpEditBox').style.display = 'none';
+  return apiGet('dsp_inb_listMyPickupLog', { lineUserId: lineUserId }).then(function (data) {
+    mpEl_('mpDoneLoading').style.display = 'none';
+    if (!data || !data.ok) { showMyPickupMsg('err', (data && data.error) || 'ไม่สามารถโหลดรายการได้'); return; }
+    mpDoneItems = data.items || [];
+    renderMyPickupLog_(data);
+  }).catch(function () {
+    mpEl_('mpDoneLoading').style.display = 'none';
+    showMyPickupMsg('err', 'เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่');
+  });
+}
+
+function renderMyPickupLog_(data) {
+  var empty = mpEl_('mpDoneEmpty'), box = mpEl_('mpDoneListBox');
+  if (mpDoneItems.length === 0) {
+    empty.textContent = 'ไม่มีรายการที่ยืนยันใน ' + (data.days || 14) + ' วันที่ผ่านมา';
+    empty.style.display = 'block'; box.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none'; box.style.display = 'block';
+  mpEl_('mpDoneHint').textContent = 'ย้อนหลัง ' + (data.days || 14) + ' วัน · ' + (data.role === 'warehouse' ? 'ทุกคน' : 'ของคุณ') + ' · ' + mpDoneItems.length + ' รายการ';
+  var list = mpEl_('mpDoneList');
+  list.innerHTML = '';
+  mpDoneItems.forEach(function (it, idx) {
+    var row = document.createElement('div');
+    row.className = 'my-pk-row';
+    var u = it.unit ? ' ' + escapeHtml(it.unit) : '';
+    var billTxt = it.bill === NOBILL_WORD ? 'ชดเชย (ไม่มีบิล)' : (it.bill || '-') + (it.billType ? ' · ' + it.billType : '');
+    var edited = it.editCount > 0
+      ? '<details class="mp-edited"><summary>แก้ไขแล้ว ' + it.editCount + ' ครั้ง</summary><div>' + escapeHtml(it.lastEdit) + '</div></details>'
+      : '';
+    row.innerHTML =
+      '<div style="font-weight:600;">' + escapeHtml(it.product) + '</div>' +
+      '<div class="meta-line">' + escapeHtml(it.customer || '-') + ' · ใบ ' + escapeHtml(it.orderNo) + (data.role === 'warehouse' ? ' · เซลล์ ' + escapeHtml(it.seller) : '') + '</div>' +
+      '<div class="meta-line">รับ ' + escapeHtml(fmtQty_(it.qty)) + u + ' · วันที่ ' + escapeHtml(it.date) + '</div>' +
+      '<div class="meta-line">บิล ' + escapeHtml(billTxt) + '</div>' + edited +
+      (it.canEdit
+        ? '<button type="button" class="mp-edit-btn" data-idx="' + idx + '">แก้ไข</button>'
+        : '<div class="mp-lock">' + escapeHtml(it.lockReason || 'แก้ไขไม่ได้') + '</div>');
+    list.appendChild(row);
+  });
+}
+
+function mpEditMsgClear_() {
+  var m = mpEl_('myPickupMsg'); m.className = 'msg'; m.textContent = '';
+  mpEl_('mpEditDupBox').style.display = 'none';
+}
+
+function openMpEdit_(idx) {
+  var it = mpDoneItems[idx];
+  if (!it || !it.canEdit) return;
+  mpEditIdx = idx;
+  mpEditMsgClear_();
+  var u = it.unit ? ' ' + it.unit : '';
+  mpEl_('mpEditTitle').textContent = it.product;
+  mpEl_('mpEditMeta').textContent = (it.customer || '-') + ' · ใบ ' + it.orderNo + ' · ยืนยันแล้ว ' + fmtQty_(it.qty) + u;
+  var q = mpEl_('mpEditQty');
+  q.value = fmtQty_(it.qty);
+  q.disabled = !it.canQty;
+  mpEl_('mpEditQtyHint').textContent = it.canQty
+    ? 'ใส่ได้ตั้งแต่ 0.001 ถึง ' + fmtQty_(it.maxQty) + u + ' (ของที่รับเข้าร้านที่ยังไม่ถูกรับรอบอื่น)'
+    : 'แก้จำนวนได้เฉพาะรอบล่าสุดของรายการนี้ (รอบนี้แก้ได้แค่วันที่กับเลขบิล)';
+  var d = mpEl_('mpEditDate');
+  d.max = todayDateStr_();
+  d.value = it.dateIso;
+  mpEl_('mpEditBill').value = it.bill;
+  var same = mpEl_('mpEditSame');
+  same.checked = false;
+  mpEl_('mpEditSameWrap').style.display = it.groupSize > 1 ? 'flex' : 'none';
+  mpEl_('mpEditSameText').textContent = 'เปลี่ยนเลขบิลให้ทั้งรอบ (' + it.groupSize + ' รายการที่ยืนยันพร้อมกันด้วยบิลเดียวกัน)';
+  mpEl_('mpEditReason').value = '';
+  mpEl_('mpDoneListBox').style.display = 'none';
+  mpEl_('mpEditBox').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+function closeMpEdit_() {
+  mpEditIdx = -1;
+  mpEditMsgClear_();
+  mpEl_('mpEditBox').style.display = 'none';
+  mpEl_('mpDoneListBox').style.display = mpDoneItems.length ? 'block' : 'none';
+  mpEl_('mpDoneEmpty').style.display = mpDoneItems.length ? 'none' : 'block';
+}
+
+function mpSetSaving_(on) {
+  mpEditBusy = on;
+  var btn = mpEl_('mpEditSave');
+  btn.disabled = on;
+  btn.textContent = on ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข';
+}
+
+function saveMpEdit_(allowDup) {
+  var it = mpDoneItems[mpEditIdx];
+  if (!it || mpEditBusy) return;
+  var fail = function (t) { showMyPickupMsg('err', t); return false; };
+  var reason = mpEl_('mpEditReason').value.trim();
+  if (!reason) return fail('กรุณาระบุเหตุผลที่แก้ไข');
+  var params = { logRow: it.logRow, at: it.at, lineUserId: lineUserId, reason: reason };
+  var changed = 0;
+  if (it.canQty) {
+    var qv = mpEl_('mpEditQty').value, q = Number(qv);
+    if (qv === '' || isNaN(q) || q <= 0) return fail('จำนวนต้องเป็นตัวเลขมากกว่า 0');
+    if (q > Number(it.maxQty) + 1e-9) return fail('จำนวนเกินที่แก้ได้ (สูงสุด ' + fmtQty_(it.maxQty) + ')');
+    if (Math.abs(q - Number(it.qty)) > 1e-9) { params.qty = q; changed++; }
+  }
+  var dv = mpEl_('mpEditDate').value;
+  if (!dv) return fail('กรุณาเลือกวันที่ของออกจากร้าน');
+  if (isFutureDate_(dv)) return fail(FUTURE_DATE_MSG);
+  if (dv !== it.dateIso) { params.pickupDate = dv; changed++; }
+  var bv = normalizeBill_(mpEl_('mpEditBill').value);
+  if (!bv) return fail('กรุณากรอกเลขที่บิล');
+  if (bv !== normalizeBill_(it.bill)) {
+    if (!(BILL_RE.test(bv) || (bv === NOBILL_WORD && it.compOk))) return fail('เลขที่บิลไม่ถูกรูปแบบ ต้องเป็น CV, CB, IV หรือ IN ตามด้วยเลข 6 หลัก ขีด เลข 4 หลัก เช่น IV691203-0318' + (bv === NOBILL_WORD ? ' (คำว่า ชดเชย ใช้ได้เฉพาะรายการที่ทะเบียนระบุ)' : ''));
+    params.billNo = bv; changed++;
+    if (mpEl_('mpEditSame').checked && it.groupSize > 1) params.sameBill = '1';
+  }
+  if (!changed) return fail('ยังไม่ได้แก้อะไร กรุณาแก้จำนวน วันที่ หรือเลขบิลอย่างน้อย 1 อย่าง');
+  if (allowDup) params.allowDupBill = '1';
+
+  mpEditMsgClear_();
+  mpSetSaving_(true);
+  apiGet('dsp_inb_editPickup', params).then(function (data) {
+    mpSetSaving_(false);
+    if (data && data.dupBill) {
+      var d = data.dupInfo || {};
+      mpEl_('mpEditDupText').textContent =
+        '⚠️ บิล ' + data.billNo + ' เคยใช้แล้วเมื่อ ' + (d.date || '-') + ' กับ ' + (d.customer || '-') + ' · ' + (d.product || '-') +
+        ' ' + fmtQty_(d.qty) + (d.unit ? ' ' + d.unit : '') + ' — บิลเงินเชื่อปกติใช้กับการเอาของออกครั้งเดียว ยืนยันว่าใช้บิลนี้ซ้ำ?';
+      mpEl_('mpEditDupBox').style.display = 'block';
+      return;
+    }
+    if (!data || !data.ok) { showMyPickupMsg('err', (data && data.error) || 'บันทึกไม่สำเร็จ'); return; }
+    mpWaitStale = true;
+    mpEditIdx = -1;
+    mpEl_('mpEditBox').style.display = 'none';
+    loadMyPickupLog_().then(function () {
+      showMyPickupMsg('ok', '✅ แก้ไขแล้ว · ' + (data.product || '') + ' · ' + (data.changed || []).join(' · '));
+    });
+  }).catch(function () {
+    mpSetSaving_(false);
+    showMyPickupMsg('err', 'เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่');
+  });
+}
+
+mpEl_('mpTabWait').addEventListener('click', function () { mpShowPane_('wait'); });
+mpEl_('mpTabDone').addEventListener('click', function () { mpShowPane_('done'); });
+mpEl_('mpDoneList').addEventListener('click', function (ev) {
+  var b = ev.target.closest ? ev.target.closest('.mp-edit-btn') : null;
+  if (b) openMpEdit_(Number(b.getAttribute('data-idx')));
+});
+mpEl_('mpEditBack').addEventListener('click', closeMpEdit_);
+mpEl_('mpEditCancel').addEventListener('click', closeMpEdit_);
+mpEl_('mpEditSave').addEventListener('click', function () { saveMpEdit_(false); });
+mpEl_('mpEditDupYes').addEventListener('click', function () { saveMpEdit_(true); });
+mpEl_('mpEditDupNo').addEventListener('click', function () { mpEl_('mpEditDupBox').style.display = 'none'; mpEl_('mpEditBill').focus(); });
 
 function renderHistoryDetails_(it) {
   if (!it.history || it.history.length === 0) return '';
