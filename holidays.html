@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" id="viewportMeta" content="width=device-width, initial-scale=1">
+<title>วันหยุดบริษัท</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF8F1;--muted:#7A4A1A;--main:#E07A10;--dark:#A4530A;--tint:#FFF1E0;--rule:#F6EEE4;--line:#F7CF9C;--hero:linear-gradient(135deg,#E0700A 0%,#F59A2E 55%,#FDD39B 100%)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#26252B;font:15px/1.5 'Prompt','Noto Sans Thai',Tahoma,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.page{max-width:480px;margin:0 auto;position:relative;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.full{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:var(--muted)}
+.full p{margin:0;overflow-wrap:anywhere}
+.full button{min-height:44px;border:0;border-radius:999px;background:var(--dark);color:#fff;font-weight:700;padding:0 24px}
+.spin{width:32px;height:32px;border-radius:50%;border:3px solid var(--tint);border-top-color:var(--main);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero{position:relative;height:118px;background:var(--hero);overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero h1{position:relative;margin:0;padding:22px 116px 0 18px;color:#fff;font-size:24px;line-height:1.4}
+.mascot{position:absolute;right:6px;top:4px;z-index:3;width:104px;height:110px;pointer-events:none}
+.top{margin:-18px 14px 0;position:relative;z-index:2;border-radius:24px;padding:18px 16px;display:flex;flex-direction:column}
+.card{background:#fff;border-radius:22px;box-shadow:0 8px 22px -16px rgba(40,30,60,.35)}
+.rows{padding:2px 14px}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.row:last-child{border-bottom:0}
+.row>div{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.row strong{font-size:15px}
+.sub{font-size:12.5px;color:var(--muted)}
+.center{text-align:center}
+.sec-wrap{margin:18px 14px 0;display:flex;flex-direction:column;gap:10px}
+h2{margin:0;font-size:17px;font-weight:700;display:flex;gap:8px;align-items:center}
+h2::before{content:'';width:5px;height:20px;border-radius:3px;background:var(--main)}
+.empty{margin:0;padding:18px 0;text-align:center;color:var(--muted);font-size:14px}
+.msg{border-radius:14px;padding:10px 14px;font-size:14px;white-space:pre-line;background:#FFEDEA;color:#8A2D1C;overflow-wrap:anywhere}
+.msg.ok{background:#EAF8EE;color:#17643A}.msg.wait{background:#FFF1CC;color:#7A4E00}
+.pill{flex:none;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:#ECEBF0;color:#5F5B70}
+.pill.ok{background:#DDF4E4;color:#17643A}.pill.bad{background:#FFE3DE;color:#A03220}.pill.wait{background:#FFF1CC;color:#7A4E00}
+dialog{border:0;border-radius:20px;padding:24px;width:min(320px,calc(100vw - 40px));text-align:center;color:inherit;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(34,30,48,.5)}
+dialog p{margin:0 0 20px;font-weight:600;white-space:pre-line}
+dialog div{display:flex;gap:10px}
+dialog button{flex:1;min-height:46px;border-radius:12px;font-weight:700;font-size:15px;border:0;background:var(--dark);color:#fff}
+dialog button.sec{background:#fff;color:#26252B;border:1.5px solid var(--line)}
+.top{background:linear-gradient(135deg,#FFF3E2,#FFE2BF);border:1.5px solid #F7CF9C;padding:16px;gap:4px;box-shadow:0 10px 24px -16px rgba(160,80,10,.5);color:#7A4A1A;font-size:14px}
+.top b{font-size:13px;color:#A4530A;font-weight:600}
+.top>strong{font-size:21px;line-height:1.35;color:#5A2C02}
+.left{display:flex;align-items:baseline;gap:6px;margin-top:4px;font-size:13px}
+.left strong{font-size:34px;line-height:1;color:#E07A10}
+.year{margin:14px 14px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#7A4A1A}
+.year>strong{background:#fff;border-radius:999px;padding:8px 18px;font-size:15px;color:#26252B;box-shadow:0 8px 22px -16px rgba(40,30,60,.35)}
+.year span strong{color:#B85F06}
+#list{margin:12px 14px 0;display:flex;flex-direction:column;gap:6px}
+h2{font-size:13px;font-weight:600;color:#A4530A;margin:6px 4px 2px}
+h2::before{display:none}
+.row{padding:10px 0;font-size:14.5px;font-weight:500}
+.row.past{opacity:.6}
+.date{width:44px;height:48px;flex:none!important;border-radius:14px;background:#FFF1E0;align-items:center;justify-content:center;line-height:1.1;font-size:11px;color:#A4530A}
+.date strong{font-size:18px;color:#7A3D05}
+.name{flex:1;min-width:0}
+.pill{background:#FFE7CC;color:#8F4708}
+</style>
+</head>
+<body>
+<div class="page" id="main">
+  <div class="hero"><svg viewBox="0 0 390 118" preserveAspectRatio="none" aria-hidden="true"><path d="M0 92C80 68 140 118 230 90S350 56 390 74V118H0z" fill="#FFF8F1"></path><path d="M0 0h120C70 30 60 60 0 72z" fill="#fff" opacity=".14"></path></svg><h1>วันหยุดบริษัท</h1></div>
+  <svg class="mascot" viewBox="0 0 132 140" role="img" aria-label="น้องลา มาสคอตฝ่ายบุคคล ชูนิ้วโป้ง">
+<g stroke="#FFC93C" stroke-width="4" stroke-linecap="round"><path d="M14 30l-8-6"></path><path d="M20 20l-3-10"></path><path d="M8 42l-9 0"></path></g>
+<g stroke="#2E3338" stroke-width="3" stroke-linejoin="round">
+<path d="M38 112c0-14 12-22 30-22s30 8 30 22v28H38z" fill="#fff"></path>
+<path d="M58 92l10 22 10-22" fill="none" stroke="#E07A10" stroke-width="4"></path>
+<rect x="60" y="112" width="18" height="16" rx="3" fill="#E07A10" stroke-width="2.5"></rect>
+<ellipse cx="45" cy="24" rx="8" ry="24" transform="rotate(-18 45 24)" fill="#A7B0BA"></ellipse>
+<ellipse cx="45" cy="26" rx="3.6" ry="16" transform="rotate(-18 45 26)" fill="#F5B6C3" stroke="none"></ellipse>
+<ellipse cx="91" cy="24" rx="8" ry="24" transform="rotate(18 91 24)" fill="#A7B0BA"></ellipse>
+<ellipse cx="91" cy="26" rx="3.6" ry="16" transform="rotate(18 91 26)" fill="#F5B6C3" stroke="none"></ellipse>
+<ellipse cx="68" cy="60" rx="31" ry="30" fill="#B6BEC7"></ellipse>
+<path d="M56 34c2-10 10-12 12-4c3-9 12-6 11 3c-6-2-17-2-23 1z" fill="#4A4F57"></path>
+<ellipse cx="68" cy="80" rx="23" ry="15" fill="#EFE6D6"></ellipse>
+</g>
+<ellipse cx="59" cy="76" rx="3.2" ry="1.8" transform="rotate(-20 59 76)" fill="#7A6A5A"></ellipse><ellipse cx="77" cy="76" rx="3.2" ry="1.8" transform="rotate(20 77 76)" fill="#7A6A5A"></ellipse>
+<path d="M60 86q8 9 16 0" fill="#E2596E" stroke="#2E3338" stroke-width="2.5" stroke-linejoin="round"></path>
+<circle cx="55" cy="58" r="5.5" fill="#2E3338"></circle><circle cx="56.8" cy="56" r="1.8" fill="#fff"></circle>
+<path d="M76 58q5-6 10 0" fill="none" stroke="#2E3338" stroke-width="3" stroke-linecap="round"></path>
+<ellipse cx="46" cy="68" rx="5" ry="3" fill="#F7A9B6" opacity=".8"></ellipse><ellipse cx="90" cy="68" rx="5" ry="3" fill="#F7A9B6" opacity=".8"></ellipse>
+<g stroke="#2E3338" stroke-width="3" stroke-linejoin="round">
+<path d="M40 104c-8-4-12-14-10-22" fill="none" stroke-width="12" stroke="#2E3338"></path>
+<path d="M40 104c-8-4-12-14-10-22" fill="none" stroke-width="7" stroke="#B6BEC7"></path>
+<rect x="20" y="70" width="18" height="16" rx="6" fill="#B6BEC7"></rect>
+<rect x="24" y="56" width="8" height="17" rx="4" fill="#B6BEC7"></rect>
+<path d="M20 80h18" fill="none"></path>
+</g>
+<text x="69" y="124" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Prompt,sans-serif">HR</text>
+<g stroke="#2E3338" stroke-width="2"><rect x="44" y="50" width="20" height="14" rx="6" fill="#2E3338"></rect><rect x="72" y="50" width="20" height="14" rx="6" fill="#2E3338"></rect><path d="M64 56h8" fill="none"></path></g><path d="M48 53l5 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"></path>
+</svg>
+<div class="top" id="next" hidden></div>
+  <div class="year"><strong id="yearName"></strong><span>ทั้งปี <strong id="total"></strong> + ทุกวันอาทิตย์</span></div>
+  <div id="list"></div>
+</div>
+
+<script>
+// ===== ค่าที่ต้องตั้ง =====
+const API_URL = 'https://script.google.com/macros/s/AKfycby4eYabeQ6xJ-60NtHE9QoRh6LKK6-l0IMf399bgSZ1EYIMRvaarHZqDiJO6KS_Xrla8g/exec';
+// ==========================
+const $ = function (id) { return document.getElementById(id); };
+// ใส่ข้อความเป็นข้อความล้วนเสมอ ไม่อ่านเป็น HTML
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+function add(parent) { for (let i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
+const WEEK = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+function dayText(d, year) { return WEEK[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + (year ? ' ' + (d.getFullYear() + 543) : ''); }
+
+const YEAR = 2027; // ปี 2570
+// คัดจากแท็บ Holidays ของไฟล์ปี 2570 (30 ธ.ค. 2569) · วันที่ที่เพิ่ม/ลบภายหลังจะตามแท็บเอง แต่ชื่อวันต้องมาเพิ่มตรงนี้
+const NAMES = {
+  '2026-12-31': 'วันสิ้นปี',
+  '2027-01-01': 'วันปีใหม่', '2027-01-02': 'วันปีใหม่',
+  '2027-04-12': 'วันสงกรานต์', '2027-04-13': 'วันสงกรานต์', '2027-04-14': 'วันสงกรานต์', '2027-04-15': 'วันสงกรานต์', '2027-04-16': 'วันสงกรานต์',
+  '2027-05-01': 'วันแรงงานแห่งชาติ',
+  '2027-07-28': 'วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัวรัชกาลที่ 10',
+  '2027-08-12': 'วันแม่แห่งชาติ',
+  '2027-10-13': 'วันนวมินทรมหาราช',
+  '2027-12-06': 'วันหยุดชดเชยวันพ่อแห่งชาติ',
+  '2027-12-31': 'วันสิ้นปี'
+};
+function parts(s) { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function gap(a, b) { return Math.round((b - a) / 86400000); }
+function holidayName(s) { return NAMES[s] || 'วันหยุดบริษัท'; }
+
+function draw(dates) {
+  dates = dates.slice().sort();
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const left = dates.filter(function (s) { return parts(s) >= today; });
+  $('next').hidden = !left.length;
+  if (left.length) {
+    // รวมวันหยุดชื่อเดียวกันที่ติดกันเป็นช่วงเดียว
+    let n = 1;
+    while (left[n] && holidayName(left[n]) === holidayName(left[0]) && gap(parts(left[n - 1]), parts(left[n])) === 1) n++;
+    const a = parts(left[0]), b = parts(left[n - 1]), wait = gap(today, a), count = el('div', 'left');
+    if (wait) add(count, el('span', '', 'อีก'), el('strong', '', String(wait)), el('span', '', 'วัน'));
+    else add(count, el('strong', '', 'วันนี้'));
+    $('next').replaceChildren(el('b', '', '🌴 วันหยุดถัดไป'), el('strong', '', holidayName(left[0]) + ' · หยุด ' + n + ' วัน'),
+      el('span', '', n > 1 ? dayText(a) + ' – ' + dayText(b, true) : dayText(a, true)), count);
+  }
+  const year = dates.filter(function (s) { return parts(s).getFullYear() === YEAR; });
+  $('yearName').textContent = 'ปี ' + (YEAR + 543);
+  $('total').textContent = year.length + ' วัน';
+  const box = $('list'); box.replaceChildren();
+  let month = '', rows;
+  year.forEach(function (s) {
+    const d = parts(s), past = d < today;
+    if (s.slice(0, 7) !== month) {
+      month = s.slice(0, 7); rows = el('div', 'card rows');
+      add(box, el('h2', '', MON[d.getMonth()] + ' ' + (YEAR + 543)), rows);
+    }
+    add(rows, add(el('div', 'row' + (past ? ' past' : '')),
+      add(el('div', 'date'), el('span', '', WEEK[d.getDay()]), el('strong', '', String(d.getDate()))),
+      el('span', 'name', holidayName(s)),
+      /ชดเชย/.test(holidayName(s)) ? el('span', 'pill', 'ชดเชย') : null,
+      past ? el('span', 'sub', 'ผ่านแล้ว') : gap(today, d) === 0 ? el('span', 'pill', 'วันนี้') : null));
+  });
+}
+draw(Object.keys(NAMES));
+// เช็กกับแท็บ Holidays อีกที ถ้าวันที่ต่างไปให้ยึดแท็บ · เรียกไม่ได้ก็ใช้รายการด้านบน
+fetch(API_URL + '?action=getHolidays').then(function (r) { return r.json(); }).then(function (d) {
+  const live = (d.holidays || []).map(String);
+  if (live.some(function (s) { return s.slice(0, 4) === String(YEAR); }) && live.slice().sort().join() !== Object.keys(NAMES).sort().join()) draw(live);
+}).catch(function () {});
+</script>
+</body>
+</html>

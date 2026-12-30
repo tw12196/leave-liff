@@ -2,435 +2,254 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" id="viewportMeta" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" id="viewportMeta" content="width=device-width, initial-scale=1">
 <title>สลิปเงินเดือน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --ink: #17262b;
-    --ink-soft: #5b6b70;
-    --line: #e4e9ea;
-    --paper: #f6f8f8;
-    --card: #ffffff;
-    --teal: #2e7d8c;
-    --teal-deep: #1f5964;
-    --teal-tint: #e7f1f2;
-    --danger: #c05656;
-    --danger-tint: #f8e9e9;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: 'Sarabun', system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  #app { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; min-height: 100vh; }
-
-  .state-screen {
-    min-height: 70vh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center; gap: 10px;
-    color: var(--ink-soft);
-  }
-  .spinner {
-    width: 30px; height: 30px; border-radius: 50%;
-    border: 3px solid var(--line); border-top-color: var(--teal);
-    animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .status-text { font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
-
-  .topbar { display: flex; align-items: center; gap: 12px; padding: 4px 2px 18px; }
-  .avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--teal-tint); border: 1px solid var(--line); object-fit: cover; }
-  .who .name { font-weight: 600; font-size: 16px; line-height: 1.2; }
-  .who .dept { font-size: 12.5px; color: var(--ink-soft); }
-
-  .section-label { font-size: 12.5px; font-weight: 600; letter-spacing: .04em; color: var(--ink-soft); margin: 22px 2px 10px; text-transform: uppercase; }
-
-  .payslip-card {
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 16px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  }
-  .payslip-info .period { font-weight: 600; font-size: 15px; }
-  .payslip-info .file { font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
-  .view-btn {
-    flex-shrink: 0; border: none; border-radius: 10px; background: var(--teal); color: #fff;
-    font-size: 13.5px; font-weight: 600; font-family: inherit; padding: 10px 16px; cursor: pointer;
-  }
-  .view-btn:active { background: var(--teal-deep); }
-  .view-btn:disabled { background: #b7c3c5; }
-
-  .empty-state { text-align: center; color: var(--ink-soft); font-size: 13px; padding: 32px 0; }
-
-  .banner { border-radius: 12px; padding: 13px 14px; font-size: 13.5px; margin-top: 14px; line-height: 1.5; white-space: pre-line; }
-  .banner.error { background: var(--danger-tint); color: var(--danger); }
-
-  /* ===== PDF viewer modal ===== */
-  .pdf-overlay {
-    position: fixed; inset: 0; background: rgba(23,38,43,0.92);
-    z-index: 1000; display: flex; flex-direction: column;
-  }
-  .pdf-topbar {
-    flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 14px; color: #fff;
-  }
-  .pdf-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px; }
-  .pdf-close {
-    flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; border: none;
-    background: rgba(255,255,255,0.14); color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
-  }
-  .pdf-body { flex: 1; overflow: auto; padding: 4px 4px 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; -webkit-overflow-scrolling: touch; touch-action: pinch-zoom pan-x pan-y; }
-  .pdf-page-canvas { max-width: none; width: 100%; box-shadow: 0 2px 14px rgba(0,0,0,0.35); border-radius: 4px; background: #fff; }
-
-  .pw-card {
-    margin: auto; background: var(--card); border-radius: var(--radius);
-    padding: 26px 22px; width: 100%; max-width: 320px; text-align: center;
-  }
-  .pw-card .icon { font-size: 26px; margin-bottom: 6px; }
-  .pw-card h3 { margin: 0 0 6px; font-size: 16px; }
-  .pw-card p { margin: 0 0 16px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; }
-  .pw-input {
-    width: 100%; font-family: inherit; text-align: center; letter-spacing: 4px;
-    font-size: 18px; padding: 12px 10px; border-radius: 10px; border: 1.5px solid var(--line);
-    margin-bottom: 10px; outline: none;
-  }
-  .pw-input:focus { border-color: var(--teal); }
-  .pw-input.wrong { border-color: var(--danger); }
-  .pw-error { color: var(--danger); font-size: 12.5px; margin: -4px 0 12px; display: none; }
-  .pw-error.show { display: block; }
-  .pw-submit {
-    width: 100%; border: none; border-radius: 10px; background: var(--teal); color: #fff;
-    font-size: 14.5px; font-weight: 600; font-family: inherit; padding: 12px; cursor: pointer;
-  }
-  .pw-submit:disabled { background: #b7c3c5; }
-  .pdf-loading { color: #fff; text-align: center; padding: 40px 0; font-size: 13px; }
-  .pdf-hint { color: rgba(255,255,255,0.65); text-align: center; font-size: 11.5px; padding: 2px 10px 4px; }
+:root{--bg:#FFF6F8;--muted:#7A6A70;--main:#E0547A;--dark:#C93D64;--tint:#FFE8EE;--rule:#F7ECEF;--line:#F3D5DD;--hero:linear-gradient(135deg,#C93D64 0%,#EE6D8E 55%,#F9C3D1 100%)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#26252B;font:15px/1.5 'Prompt','Noto Sans Thai',Tahoma,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.page{max-width:480px;margin:0 auto;position:relative;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.full{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:var(--muted)}
+.full p{margin:0;overflow-wrap:anywhere}
+.full button{min-height:44px;border:0;border-radius:999px;background:var(--dark);color:#fff;font-weight:700;padding:0 24px}
+.spin{width:32px;height:32px;border-radius:50%;border:3px solid var(--tint);border-top-color:var(--main);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero{position:relative;height:118px;background:var(--hero);overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero h1{position:relative;margin:0;padding:22px 116px 0 18px;color:#fff;font-size:24px;line-height:1.4}
+.mascot{position:absolute;right:6px;top:4px;z-index:3;width:104px;height:110px;pointer-events:none}
+.top{margin:-18px 14px 0;position:relative;z-index:2;border-radius:24px;padding:18px 16px;display:flex;flex-direction:column}
+.card{background:#fff;border-radius:22px;box-shadow:0 8px 22px -16px rgba(40,30,60,.35)}
+.rows{padding:2px 14px}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.row:last-child{border-bottom:0}
+.row>div{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.row strong{font-size:15px}
+.sub{font-size:12.5px;color:var(--muted)}
+.center{text-align:center}
+.sec-wrap{margin:18px 14px 0;display:flex;flex-direction:column;gap:10px}
+h2{margin:0;font-size:17px;font-weight:700;display:flex;gap:8px;align-items:center}
+h2::before{content:'';width:5px;height:20px;border-radius:3px;background:var(--main)}
+.empty{margin:0;padding:18px 0;text-align:center;color:var(--muted);font-size:14px}
+.msg{border-radius:14px;padding:10px 14px;font-size:14px;white-space:pre-line;background:#FFEDEA;color:#8A2D1C;overflow-wrap:anywhere}
+.msg.ok{background:#EAF8EE;color:#17643A}.msg.wait{background:#FFF1CC;color:#7A4E00}
+.pill{flex:none;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:#ECEBF0;color:#5F5B70}
+.pill.ok{background:#DDF4E4;color:#17643A}.pill.bad{background:#FFE3DE;color:#A03220}.pill.wait{background:#FFF1CC;color:#7A4E00}
+dialog{border:0;border-radius:20px;padding:24px;width:min(320px,calc(100vw - 40px));text-align:center;color:inherit;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(34,30,48,.5)}
+dialog p{margin:0 0 20px;font-weight:600;white-space:pre-line}
+dialog div{display:flex;gap:10px}
+dialog button{flex:1;min-height:46px;border-radius:12px;font-weight:700;font-size:15px;border:0;background:var(--dark);color:#fff}
+dialog button.sec{background:#fff;color:#26252B;border:1.5px solid var(--line)}
+.top{background:linear-gradient(140deg,#D2456C,#E8708F);color:#fff;gap:10px;box-shadow:0 12px 26px -14px rgba(200,60,100,.7)}
+.line{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.new{font-size:11.5px;font-weight:700;background:#fff;color:#C93D64;border-radius:999px;padding:1px 9px}
+.last{display:flex;gap:12px;align-items:center}
+.last>span{width:52px;height:52px;flex:none;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:26px}
+.last strong{font-size:22px;line-height:1.2}
+.open{min-height:50px;border:0;border-radius:999px;background:#fff;color:#C93D64;font-weight:700;font-size:16px}
+.top small{font-size:12px;text-align:center}
+button.row{width:100%;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;font-size:15px}
+button.row:last-child{border-bottom:0}
+.ic{width:40px;height:40px;flex:none;border-radius:12px;background:#FFE8EE;display:flex;align-items:center;justify-content:center;font-size:18px}
+.go{font-size:20px;color:#E0547A}
+#msg{margin:14px 14px 0}
+.pdf{position:fixed;inset:0;background:rgba(43,23,30,.94);z-index:1000;display:flex;flex-direction:column}
+.bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff;font-weight:600}
+.bar button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px}
+.tip{color:rgba(255,255,255,.8);text-align:center;font-size:12px;padding:0 10px 6px}
+#pages{flex:1;overflow:auto;padding:4px 4px 30px;display:flex;flex-direction:column;align-items:center;gap:10px;-webkit-overflow-scrolling:touch;touch-action:pinch-zoom pan-x pan-y}
+#pages canvas{width:100%;border-radius:4px;background:#fff}
+#pages>p{color:#fff;padding:40px 20px;margin:0;text-align:center;overflow-wrap:anywhere}
+.lock{margin:auto;background:#fff;border-radius:24px;padding:24px 20px;width:100%;max-width:320px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.lock label{font-weight:700;font-size:16px}
+.lock input{width:100%;text-align:center;letter-spacing:6px;font-size:20px;min-height:52px;border-radius:16px;border:2px solid #E0547A;background:#FFF6F8}
+.lock button{min-height:50px;border:0;border-radius:999px;background:#C93D64;color:#fff;font-weight:700;font-size:16px}
 </style>
 </head>
 <body>
-<div id="app">
-  <div id="loadingScreen" class="state-screen">
-    <div class="spinner"></div>
-    <div>กำลังโหลดข้อมูลค่ะ...</div>
-    <div class="status-text" id="statusText"></div>
-  </div>
-
-  <div id="errorScreen" class="state-screen" style="display:none;">
-    <div style="font-size:28px;">⚠️</div>
-    <div id="errorMessage">เกิดข้อผิดพลาด</div>
-  </div>
-
-  <div id="mainScreen" style="display:none;">
-    <div class="topbar">
-      <img id="avatar" class="avatar" src="" alt="">
-      <div class="who">
-        <div class="name" id="empName">-</div>
-        <div class="dept" id="empDept">สลิปเงินเดือน</div>
-      </div>
-    </div>
-
-    <div class="section-label">รายการสลิปเงินเดือนของคุณ</div>
-    <div id="payslipList">
-      <div class="empty-state">กำลังโหลดรายการสลิป...</div>
-    </div>
-    <div id="resultBanner"></div>
+<div class="full" id="loading"><div class="spin"></div><p>กำลังโหลดข้อมูลค่ะ</p></div>
+<div class="full" id="failed" hidden><div style="font-size:28px" aria-hidden="true">⚠️</div><p id="failedText"></p><button type="button" id="retry">ลองใหม่</button></div>
+<div class="page" id="main" hidden>
+  <div class="hero"><svg viewBox="0 0 390 118" preserveAspectRatio="none" aria-hidden="true"><path d="M0 92C80 68 140 118 230 90S350 56 390 74V118H0z" fill="#FFF6F8"></path><path d="M0 0h120C70 30 60 60 0 72z" fill="#fff" opacity=".14"></path></svg><h1>สลิปเงินเดือน</h1></div>
+  <svg class="mascot" viewBox="0 0 132 140" role="img" aria-label="น้องลา มาสคอตฝ่ายบุคคล ชูนิ้วโป้ง">
+<g stroke="#FFC93C" stroke-width="4" stroke-linecap="round"><path d="M14 30l-8-6"></path><path d="M20 20l-3-10"></path><path d="M8 42l-9 0"></path></g>
+<g stroke="#2E3338" stroke-width="3" stroke-linejoin="round">
+<path d="M38 112c0-14 12-22 30-22s30 8 30 22v28H38z" fill="#fff"></path>
+<path d="M58 92l10 22 10-22" fill="none" stroke="#E0547A" stroke-width="4"></path>
+<rect x="60" y="112" width="18" height="16" rx="3" fill="#E0547A" stroke-width="2.5"></rect>
+<ellipse cx="45" cy="24" rx="8" ry="24" transform="rotate(-18 45 24)" fill="#A7B0BA"></ellipse>
+<ellipse cx="45" cy="26" rx="3.6" ry="16" transform="rotate(-18 45 26)" fill="#F5B6C3" stroke="none"></ellipse>
+<ellipse cx="91" cy="24" rx="8" ry="24" transform="rotate(18 91 24)" fill="#A7B0BA"></ellipse>
+<ellipse cx="91" cy="26" rx="3.6" ry="16" transform="rotate(18 91 26)" fill="#F5B6C3" stroke="none"></ellipse>
+<ellipse cx="68" cy="60" rx="31" ry="30" fill="#B6BEC7"></ellipse>
+<path d="M56 34c2-10 10-12 12-4c3-9 12-6 11 3c-6-2-17-2-23 1z" fill="#4A4F57"></path>
+<ellipse cx="68" cy="80" rx="23" ry="15" fill="#EFE6D6"></ellipse>
+</g>
+<ellipse cx="59" cy="76" rx="3.2" ry="1.8" transform="rotate(-20 59 76)" fill="#7A6A5A"></ellipse><ellipse cx="77" cy="76" rx="3.2" ry="1.8" transform="rotate(20 77 76)" fill="#7A6A5A"></ellipse>
+<path d="M60 86q8 9 16 0" fill="#E2596E" stroke="#2E3338" stroke-width="2.5" stroke-linejoin="round"></path>
+<circle cx="55" cy="58" r="5.5" fill="#2E3338"></circle><circle cx="56.8" cy="56" r="1.8" fill="#fff"></circle>
+<path d="M76 58q5-6 10 0" fill="none" stroke="#2E3338" stroke-width="3" stroke-linecap="round"></path>
+<ellipse cx="46" cy="68" rx="5" ry="3" fill="#F7A9B6" opacity=".8"></ellipse><ellipse cx="90" cy="68" rx="5" ry="3" fill="#F7A9B6" opacity=".8"></ellipse>
+<g stroke="#2E3338" stroke-width="3" stroke-linejoin="round">
+<path d="M40 104c-8-4-12-14-10-22" fill="none" stroke-width="12" stroke="#2E3338"></path>
+<path d="M40 104c-8-4-12-14-10-22" fill="none" stroke-width="7" stroke="#B6BEC7"></path>
+<rect x="20" y="70" width="18" height="16" rx="6" fill="#B6BEC7"></rect>
+<rect x="24" y="56" width="8" height="17" rx="4" fill="#B6BEC7"></rect>
+<path d="M20 80h18" fill="none"></path>
+</g>
+<text x="69" y="124" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Prompt,sans-serif">HR</text>
+<g stroke="#2E3338" stroke-width="2.5" stroke-linejoin="round"><rect x="2" y="58" width="26" height="34" rx="3" fill="#fff" transform="rotate(-10 15 75)"></rect></g><g stroke="#E0547A" stroke-width="2" stroke-linecap="round" transform="rotate(-10 15 75)"><path d="M7 66h14"></path><path d="M7 72h16"></path><path d="M7 78h10"></path></g>
+</svg>
+<div class="top" id="latest"></div>
+  <div class="msg" id="msg" role="status" hidden></div>
+  <div class="sec-wrap" id="pastWrap"><h2>สลิปย้อนหลัง</h2><div class="card rows" id="past"></div></div>
+  <div class="pdf" id="pdf" role="dialog" aria-modal="true" aria-labelledby="pdfTitle" hidden>
+    <div class="bar"><span id="pdfTitle"></span><button type="button" id="close" aria-label="ปิด">✕</button></div>
+    <div class="tip" id="tip" hidden>ใช้สองนิ้วซูมเข้า-ออกเพื่ออ่านตัวเลขได้ชัดขึ้นนะคะ</div>
+    <div id="pages"></div>
   </div>
 </div>
-
-<div id="pdfOverlay" class="pdf-overlay" style="display:none;">
-  <div class="pdf-topbar">
-    <div class="pdf-title" id="pdfTitle"></div>
-    <button class="pdf-close" id="pdfCloseBtn">✕</button>
-  </div>
-  <div class="pdf-hint" id="pdfHint" style="display:none;">ใช้สองนิ้วซูมเข้า-ออกเพื่ออ่านตัวเลขได้ชัดขึ้นนะคะ</div>
-  <div class="pdf-body" id="pdfBody"></div>
-</div>
+<dialog id="dlg"><p id="dlgText"></p><div><button type="button" class="sec" id="dlgNo">ไม่ใช่</button><button type="button" id="dlgYes">ตกลง</button></div></dialog>
 
 <script>
-  // ===== ค่าที่ต้องตั้ง =====
-  const LIFF_ID = '2010663561-4ovJMpxr';
-  const API_URL = 'https://script.google.com/macros/s/AKfycby4eYabeQ6xJ-60NtHE9QoRh6LKK6-l0IMf399bgSZ1EYIMRvaarHZqDiJO6KS_Xrla8g/exec';
-  // ==========================
+// ===== ค่าที่ต้องตั้ง =====
+const LIFF_ID = '2010663561-4ovJMpxr';
+const API_URL = 'https://script.google.com/macros/s/AKfycby4eYabeQ6xJ-60NtHE9QoRh6LKK6-l0IMf399bgSZ1EYIMRvaarHZqDiJO6KS_Xrla8g/exec';
+// ==========================
+const $ = function (id) { return document.getElementById(id); };
+// ใส่ข้อความเป็นข้อความล้วนเสมอ ไม่อ่านเป็น HTML
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+function add(parent) { for (let i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
+const WEEK = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+function dayText(d, year) { return WEEK[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + (year ? ' ' + (d.getFullYear() + 543) : ''); }
+let userId = '';
+function show(id) { ['loading', 'failed', 'main'].forEach(function (x) { $(x).hidden = x !== id; }); }
+function fail(text) { $('failedText').textContent = text; show('failed'); }
+window.addEventListener('error', function (e) { if (e.message && $('main').hidden) fail('พบข้อผิดพลาดในหน้าเว็บ: ' + e.message); });
+$('retry').onclick = function () { location.reload(); };
+function message(text, kind) { $('msg').textContent = text || ''; $('msg').className = 'msg ' + (kind || ''); $('msg').hidden = !text; }
+function apiGet(action, extra) {
+  return fetch(API_URL + '?action=' + action + '&lineUserId=' + encodeURIComponent(userId) + (extra || '')).then(function (r) { return r.json(); });
+}
+function apiPost(action, payload) {
+  payload.lineUserId = userId;
+  return fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: action, payload: payload }) }).then(function (r) { return r.json(); });
+}
+function ask(text) {
+  $('dlgText').textContent = text; $('dlgYes').textContent = 'ใช่'; $('dlg').showModal();
+  return new Promise(function (resolve) {
+    const end = function (v) { $('dlg').close(); resolve(v); };
+    $('dlgYes').onclick = function () { end(true); }; $('dlgNo').onclick = function () { end(false); }; $('dlg').oncancel = function () { resolve(false); };
+  });
+}
+function start(load) {
+  if (typeof liff === 'undefined') return fail('โหลด LINE ไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ตแล้วลองใหม่ค่ะ');
+  const slow = setTimeout(function () { fail('เชื่อมต่อ LINE นานผิดปกติ กรุณาปิดแล้วเปิดหน้านี้ใหม่ค่ะ'); }, 12000);
+  liff.init({ liffId: LIFF_ID }).then(function () {
+    if (!liff.isLoggedIn()) { clearTimeout(slow); liff.login(); return null; }
+    return liff.getProfile();
+  }).then(function (p) {
+    clearTimeout(slow);
+    if (!p) return;
+    userId = p.userId;
+    return load();
+  }).catch(function (err) {
+    clearTimeout(slow);
+    const m = String(err && err.message || err);
+    if (/access token/i.test(m) && /expired/i.test(m)) { try { liff.logout(); } catch (e) {} location.reload(); return; }
+    fail('เชื่อมต่อ LINE ไม่สำเร็จ: ' + m);
+  });
+}
 
-  if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  }
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const MONTHS = ['', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+let bytes = null, opening = 0; // opening = เลขรอบที่เปิด กันสลิปที่ปิดไปแล้วโผล่กลับมา
+function period(p) { return p.periodLabel || (MONTHS[Number(p.month)] || p.month) + ' ' + p.year; }
 
-  const ORIGINAL_VIEWPORT_CONTENT = 'width=device-width, initial-scale=1, maximum-scale=1';
-  const ZOOMABLE_VIEWPORT_CONTENT = 'width=device-width, initial-scale=1, maximum-scale=6, user-scalable=yes';
-
-  window.onerror = function (message) {
-    document.getElementById('loadingScreen').style.display = 'none';
-    document.getElementById('errorScreen').style.display = '';
-    document.getElementById('errorMessage').innerHTML =
-      'พบข้อผิดพลาดในหน้าเว็บ:<br><span style="font-size:12px;word-break:break-all;">' + message + '</span>';
-    return true;
-  };
-
-  let profile = null;
-
-  const THAI_MONTH_NAMES = ['', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนานน',
-    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-
-  function setStatus(msg) {
-    const el = document.getElementById('statusText');
-    if (el) el.textContent = msg;
-  }
-
-  function showScreen(id) {
-    ['loadingScreen', 'errorScreen', 'mainScreen'].forEach(function (s) {
-      document.getElementById(s).style.display = (s === id) ? '' : 'none';
-    });
-  }
-
-  function showError(msg) {
-    document.getElementById('errorMessage').textContent = msg;
-    showScreen('errorScreen');
-  }
-
-  function isTokenExpiredError(msg) {
-    return /access token/i.test(msg) && /expired/i.test(msg);
-  }
-
-  function init() {
-    setStatus('เช็ก LIFF SDK...');
-    if (typeof liff === 'undefined') {
-      showError('โหลด LINE LIFF SDK ไม่สำเร็จ กรุณาเช็กการเชื่อมต่ออินเทอร์เน็ต แล้วลองเปิดใหม่อีกครั้งค่ะ');
-      return;
+function load() {
+  return apiGet('getPayslipList').then(function (d) {
+    if (!d.found) return fail(d.message || 'ไม่พบข้อมูลของคุณในระบบ กรุณาติดต่อ HR ค่ะ');
+    const list = d.payslips || [], p = list[0];
+    if (!p) $('latest').replaceChildren(el('strong', '', 'ยังไม่มีสลิปเงินเดือน'), el('span', '', 'ถ้าคิดว่าควรมีแล้ว กรุณาติดต่อฝ่ายบุคคลค่ะ'));
+    else {
+      const now = new Date(), year = Number(p.year) > 2400 ? p.year - 543 : Number(p.year);
+      const fresh = now.getFullYear() * 12 + now.getMonth() + 1 - (year * 12 + Number(p.month)) <= 1; // เดือนนี้หรือเดือนก่อน
+      const icon = el('span', '', '🧾'), b = el('button', 'open', 'เปิดสลิป'); icon.setAttribute('aria-hidden', 'true'); b.type = 'button'; b.onclick = function () { open(p, b, b); };
+      $('latest').replaceChildren(add(el('div', 'line'), el('span', '', 'สลิปล่าสุด'), fresh ? el('span', 'new', 'ใหม่') : null),
+        add(el('div', 'last'), icon, el('strong', '', period(p))), b, el('small', '', 'รหัสเปิดไฟล์ = เลขบัตรประชาชน 6 ตัวท้าย'));
     }
-    setStatus('SDK พร้อม กำลัง liff.init()...');
-    const stallTimer = setTimeout(function () {
-      showError('การเชื่อมต่องับ LINE ใช้เวลานานผิดปกติ กรุณาลองปิดแล้วเปิดหน้านี้ใหม่อีกครั้งค่ะ');
-    }, 12000);
+    $('pastWrap').hidden = list.length < 2;
+    $('past').replaceChildren.apply($('past'), list.slice(1).map(function (q) {
+      const b = el('button', 'row'), hint = el('span', 'sub', 'แตะเพื่อเปิดสลิป'), icon = el('span', 'ic', '📄'), go = el('span', 'go', '›');
+      icon.setAttribute('aria-hidden', 'true'); go.setAttribute('aria-hidden', 'true');
+      b.type = 'button'; b.onclick = function () { open(q, b, hint); };
+      return add(b, icon, add(el('div'), el('strong', '', 'สลิป ' + period(q)), hint), go);
+    }));
+    show('main');
+  }).catch(function (err) { fail('โหลดรายการสลิปไม่สำเร็จ: ' + (err.message || err)); });
+}
 
-    liff.init({ liffId: LIFF_ID }).then(function () {
-      clearTimeout(stallTimer);
-      setStatus('init สำเร็จ กำลังเช็กสถานะล็อกอิน...');
-      if (!liff.isLoggedIn()) {
-        setStatus('ยังไม่ได้ล็อกอิน กำลังนำไปหน้า login...');
-        liff.login();
-        return;
-      }
-      setStatus('ล็อกอินแล้ว กำลังดึงโปรไฟล์...');
-      return liff.getProfile();
-    }).then(function (p) {
-      if (!p) return;
-      profile = p;
-      document.getElementById('avatar').src = profile.pictureUrl || '';
-      document.getElementById('empName').textContent = profile.displayName || '-';
-      loadPayslipList();
-    }).catch(function (err) {
-      clearTimeout(stallTimer);
-      const msg = err && err.message ? err.message : String(err);
-      if (isTokenExpiredError(msg)) {
-        setStatus('เซสชันหมดอายุ กำลังเข้าสู่ระบบใหม่ให้อัตโนมัติ...');
-        try { liff.logout(); } catch (e2) {}
-        window.location.reload();
-        return;
-      }
-      showError('เชื่อมต่อ LINE ไม่สำเร็จ: ' + msg);
+function open(p, btn, label) {
+  const old = label.textContent; message('');
+  document.querySelectorAll('#main .open,#past button').forEach(function (b) { b.disabled = true; });
+  label.textContent = 'กำลังเปิด...';
+  const done = function () { document.querySelectorAll('#main .open,#past button').forEach(function (b) { b.disabled = false; }); label.textContent = old; };
+  const bad = function (t) { message(t); $('msg').scrollIntoView({ block: 'center' }); };
+  apiGet('getPayslipFile', '&driveFileId=' + encodeURIComponent(p.driveFileId)).then(function (d) {
+    done();
+    if (!d.found) return bad(d.message || 'เปิดไฟล์ไม่สำเร็จค่ะ');
+    if (!window.pdfjsLib) return bad('โหลดตัวเปิด PDF ไม่สำเร็จ กรุณาเปิดหน้านี้ใหม่ค่ะ');
+    bytes = Uint8Array.from(atob(d.base64), function (c) { return c.charCodeAt(0); });
+    opening++; $('pdfTitle').textContent = 'สลิป ' + period(p); $('pdf').hidden = false; $('tip').hidden = true;
+    zoom(true); askPassword(false);
+  }).catch(function (err) { done(); bad('เปิดไฟล์ไม่สำเร็จ: ' + (err.message || err)); });
+}
+function zoom(on) { $('viewportMeta').content = 'width=device-width, initial-scale=1' + (on ? ', maximum-scale=6, user-scalable=yes' : ', maximum-scale=1'); }
+$('close').onclick = function () { opening++; bytes = null; $('pages').replaceChildren(); $('pdf').hidden = true; zoom(false); };
+
+function askPassword(wrong) {
+  const f = el('form', 'lock'), l = el('label', '', '🔒 ใส่รหัสเพื่อดูสลิป'), i = el('input'), b = el('button', '', 'เปิดสลิป');
+  l.htmlFor = i.id = 'pw'; i.type = 'tel'; i.inputMode = 'numeric'; i.maxLength = 6; i.autocomplete = 'off'; i.placeholder = '••••••';
+  add(f, l, el('span', 'sub', 'เลขบัตรประชาชน 6 ตัวท้ายของคุณ'), i, wrong ? el('div', 'msg', 'รหัสไม่ถูกต้อง ลองใหม่อีกครั้งนะคะ') : null, b);
+  f.onsubmit = function (e) { e.preventDefault(); const v = i.value.trim(); if (!v) return; b.disabled = true; b.textContent = 'กำลังเปิด...'; openPdf(v); };
+  $('pages').replaceChildren(f); i.focus();
+}
+function openPdf(password) {
+  const mine = opening;
+  pdfjsLib.getDocument({ data: bytes.slice(), password: password }).promise.then(function (doc) {
+    if (mine !== opening) return;
+    $('pages').replaceChildren(el('p', '', 'กำลังแสดงสลิป...'));
+    const all = []; for (let n = 1; n <= doc.numPages; n++) all.push(doc.getPage(n).then(draw));
+    return Promise.all(all).then(function (c) {
+      if (mine !== opening) return;
+      $('pages').replaceChildren.apply($('pages'), c); $('tip').hidden = false;
+      try { doc.cleanup(); } catch (e) {}
     });
-  }
-
-  function loadPayslipList() {
-    setStatus('กำลังดึงรายการสลิปเงินเดือน...');
-    fetch(API_URL + '?action=getPayslipList&lineUserId=' + encodeURIComponent(profile.userId))
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        if (!data.found) {
-          showError(data.message || 'ไม่พบข้อมูลของคุณในระบบ กรุณาติดต่อ HR ค่ะ');
-          return;
-        }
-        renderPayslipList(data.payslips || []);
-        showScreen('mainScreen');
-      })
-      .catch(function (err) {
-        showError('โหลดรายการสลิปไม่สำเร็จ: ' + err);
-      });
-  }
-
-  function periodLabelOf(p) {
-    if (p.periodLabel) return p.periodLabel;
-    var m = Number(p.month), y = Number(p.year);
-    return (THAI_MONTH_NAMES[m] || m) + ' ' + y;
-  }
-
-  function renderPayslipList(payslips) {
-    const container = document.getElementById('payslipList');
-    if (!payslips.length) {
-      container.innerHTML = '<div class="empty-state">ยังไม่มีสลิปเงินเดือนโของคุณในระบบค่ะ<br>หากคิดว่าครมีแล้ว กรุณาติดต่อฝ่ายบุคคลนะคะ</div>';
-      return;
-    }
-    container.innerHTML = payslips.map(function (p, i) {
-      return '' +
-        '<div class="payslip-card">' +
-        '  <div class="payslip-info">' +
-        '    <div class="period">' + periodLabelOf(p) + '</div>' +
-        '    <div class="file">' + (p.fileName || '') + '</div>' +
-        '  </div>' +
-        '  <button class="view-btn" data-idx="' + i + '">ดูสลิป</button>' +
-        '</div>';
-    }).join('');
-    container.querySelectorAll('.view-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const p = payslips[Number(btn.dataset.idx)];
-        viewPayslip(p, btn);
-      });
-    });
-  }
-
-  function base64ToUint8Array(base64) {
-    const byteChars = atob(base64);
-    const byteNumbers = new Array(byteChars.length);
-    for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
-    return new Uint8Array(byteNumbers);
-  }
-
-  // ===== เปิดไฟล์สลิป (ดึง PDF ที่มีรหัสผ่าน แล้วให้พนักงานกรอกรหัสเพื่อดู) =====
-  let currentPdfBytes = null;
-
-  function viewPayslip(p, btn) {
-    const banner = document.getElementById('resultBanner');
-    banner.innerHTML = '';
-    const originalText = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'กำลังเปิด...';
-
-    fetch(API_URL + '?action=getPayslipFile&lineUserId=' + encodeURIComponent(profile.userId) + '&driveFileId=' + encodeURIComponent(p.driveFileId))
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        btn.disabled = false;
-        btn.textContent = originalText;
-        if (!data.found) {
-          banner.innerHTML = '<div class="banner error">' + (data.message || 'เปิดไฟล์ไม่สำเร็จค่ะ') + '</div>';
-          return;
-        }
-        currentPdfBytes = base64ToUint8Array(data.base64);
-        openPdfModal(periodLabelOf(p), data.fileName);
-      })
-      .catch(function (err) {
-        btn.disabled = false;
-        btn.textContent = originalText;
-        banner.innerHTML = '<div class="banner error">เปิดไฟล์ไม่สำเร็จ: ' + err + '</div>';
-      });
-  }
-
-  function setViewportZoomable(zoomable) {
-    const meta = document.getElementById('viewportMeta');
-    if (meta) meta.setAttribute('content', zoomable ? ZOOMABLE_VIEWPORT_CONTENT : ORIGINAL_VIEWPORT_CONTENT);
-  }
-
-  function openPdfModal(title) {
-    document.getElementById('pdfTitle').textContent = title || 'สลิปเงินเดือน';
-    document.getElementById('pdfOverlay').style.display = 'flex';
-    document.getElementById('pdfHint').style.display = 'none';
-    setViewportZoomable(true);
-    showPasswordPrompt(false);
-  }
-
-  function closePdfModal() {
-    document.getElementById('pdfOverlay').style.display = 'none';
-    document.getElementById('pdfBody').innerHTML = '';
-    document.getElementById('pdfHint').style.display = 'none';
-    setViewportZoomable(false);
-    currentPdfBytes = null;
-  }
-  document.getElementById('pdfCloseBtn').addEventListener('click', closePdfModal);
-
-  function showPasswordPrompt(isWrong) {
-    const body = document.getElementById('pdfBody');
-    body.innerHTML =
-      '<div class="pw-card">' +
-      '  <div class="icon">🔒</div>' +
-      '  <h3>ใส่รหัสผ่านเพื่อดูสลิป</h3>' +
-      '  <p>กรอกเลขบัตรประชาชน <b>6 ตัวท้าย</b> ของคุณเพื่อเปิดไฟล์ค่ะ</p>' +
-      '  <input type="tel" inputmode="numeric" maxlength="6" class="pw-input' + (isWrong ? ' wrong' : '') + '" id="pwInput" placeholder="••••••">' +
-      '  <div class="pw-error' + (isWrong ? ' show' : '') + '" id="pwError">รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้งนะคะ</div>' +
-      '  <button class="pw-submit" id="pwSubmitBtn">เปิดสลิป</button>' +
-      '</div>';
-    const input = document.getElementById('pwInput');
-    const submitBtn = document.getElementById('pwSubmitBtn');
-    input.focus();
-    function submit() {
-      const pw = input.value.trim();
-      if (!pw) return;
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'กำลังเปิด...';
-      attemptLoadPdf(pw);
-    }
-    submitBtn.addEventListener('click', submit);
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
-  }
-
-  function attemptLoadPdf(password) {
-    const body = document.getElementById('pdfBody');
-    const params = { data: currentPdfBytes.slice() };
-    if (password) params.password = password;
-    const loadingTask = pdfjsLib.getDocument(params);
-    loadingTask.promise.then(function (pdfDoc) {
-      renderAllPages(pdfDoc);
-    }).catch(function (err) {
-      if (err && err.name === 'PasswordException') {
-        showPasswordPrompt(true);
-      } else {
-        body.innerHTML = '<div class="pw-card"><div class="icon">⚠️</div><h3>เปิดไฟล์ไม่สำเร็จ</h3><p>' + (err && err.message ? err.message : err) + '</p></div>';
-      }
-    });
-  }
-
-  function renderAllPages(pdfDoc) {
-    const body = document.getElementById('pdfBody');
-    body.innerHTML = '<div class="pdf-loading">กำลังแสดงผลสลิป...</div>';
-    const container = document.createElement('div');
-    container.style.display = 'flex';
-    container.style.flexDirection = 'column';
-    container.style.alignItems = 'center';
-    container.style.gap = '10px';
-    container.style.width = '100%';
-
-    const pagePromises = [];
-    for (let i = 1; i <= pdfDoc.numPages; i++) {
-      pagePromises.push(renderPage(pdfDoc, i));
-    }
-    Promise.all(pagePromises).then(function (canvases) {
-      body.innerHTML = '';
-      canvases.forEach(function (c) { container.appendChild(c); });
-      body.appendChild(container);
-      document.getElementById('pdfHint').style.display = '';
-      // คืนหน่วยความจำของ pdf.js ทันทีหลังวาดเสร็จ (ภาพบน canvas ยังอยู่ครบ)
-      try { pdfDoc.cleanup(); } catch (e) {}
-    }).catch(function (err) {
-      body.innerHTML = '<div class="pw-card"><div class="icon">⚠️</div><h3>แสดงสลิปไม่สำเร็จ</h3><p>' + (err && err.message ? err.message : err) + '</p></div>';
-    });
-  }
-
-  function renderPage(pdfDoc, pageNum) {
-    return pdfDoc.getPage(pageNum).then(function (page) {
-      // เรนเดอร์ความละเอียดสูงเพื่อให้ซูมอ่านตัวเลขได้ชัด แต่จำกัดจำนวนพิกเซลต่อหน้า
-      // (เดิม scale สูงสุด 4 = ภาพ ~8 ล้านพิกเซล/หน้า ใช้แรม ~32MB ทำให้มือถือแรมน้อย
-      //  ปิด LINE in-app browser ทิ้งกลางคัน = อาการ "รอโหลดแล้วเด้งออก")
-      const base = page.getViewport({ scale: 1 });
-      const lowMem = (navigator.deviceMemory && navigator.deviceMemory <= 3);
-      const MAX_PIXELS = lowMem ? 2000000 : 4000000;
-      const wanted = Math.min(4, (window.devicePixelRatio || 1) * 2.5);
-      const capByPixels = Math.sqrt(MAX_PIXELS / (base.width * base.height));
-      const scale = Math.max(1, Math.min(wanted, capByPixels));
-      const viewport = page.getViewport({ scale: scale });
-      const canvas = document.createElement('canvas');
-      canvas.className = 'pdf-page-canvas';
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      const ctx = canvas.getContext('2d');
-      return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () { return canvas; });
-    });
-  }
-
-  init();
+  }).catch(function (err) {
+    if (mine !== opening) return;
+    if (err && err.name === 'PasswordException') return askPassword(true);
+    $('pages').replaceChildren(el('p', '', 'เปิดสลิปไม่สำเร็จ: ' + (err && err.message || err)));
+  });
+}
+// ความละเอียดสูงพอให้ซูมอ่านตัวเลข แต่จำกัดพิกเซลต่อหน้า กันมือถือแรมน้อยเด้งออกจาก LINE
+function draw(page) {
+  const base = page.getViewport({ scale: 1 }), cap = navigator.deviceMemory && navigator.deviceMemory <= 3 ? 2000000 : 4000000;
+  const view = page.getViewport({ scale: Math.max(1, Math.min(4, (window.devicePixelRatio || 1) * 2.5, Math.sqrt(cap / (base.width * base.height)))) });
+  const c = el('canvas'); c.width = view.width; c.height = view.height;
+  return page.render({ canvasContext: c.getContext('2d'), viewport: view }).promise.then(function () { return c; });
+}
+start(load);
 </script>
 </body>
 </html>

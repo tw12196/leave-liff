@@ -2,396 +2,249 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" id="viewportMeta" content="width=device-width, initial-scale=1">
 <title>เบิกเงินล่วงหน้า</title>
-<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
-  :root {
-    --ink: #17262b;
-    --ink-soft: #5b6b70;
-    --line: #e4e9ea;
-    --paper: #f6f8f8;
-    --card: #ffffff;
-    --purple: #7856a8;
-    --purple-deep: #5c4184;
-    --purple-tint: #efe9f6;
-    --danger: #c05656;
-    --danger-tint: #f8e9e9;
-    --amber: #c98a3a;
-    --amber-tint: #fbf0e2;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: 'Sarabun', system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  #app { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; min-height: 100vh; }
-
-  .state-screen {
-    min-height: 70vh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center; gap: 10px;
-    color: var(--ink-soft);
-  }
-  .spinner {
-    width: 30px; height: 30px; border-radius: 50%;
-    border: 3px solid var(--line); border-top-color: var(--purple);
-    animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .status-text { font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
-
-  .topbar { display: flex; align-items: center; gap: 12px; padding: 4px 2px 18px; }
-  .avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--purple-tint); border: 1px solid var(--line); object-fit: cover; }
-  .who .name { font-weight: 600; font-size: 16px; line-height: 1.2; }
-  .who .dept { font-size: 12.5px; color: var(--ink-soft); }
-
-  .section-label { font-size: 12.5px; font-weight: 600; letter-spacing: .04em; color: var(--ink-soft); margin: 22px 2px 10px; text-transform: uppercase; }
-
-  .eligible-card {
-    background: linear-gradient(135deg, var(--purple), var(--purple-deep));
-    border-radius: var(--radius); padding: 18px; color: #fff;
-  }
-  .eligible-card .label { font-size: 12.5px; opacity: .85; }
-  .eligible-card .amount { font-size: 32px; font-weight: 700; line-height: 1.2; margin-top: 4px; }
-  .eligible-card .amount span { font-size: 15px; font-weight: 500; opacity: .85; }
-  .eligible-card .sub { font-size: 12px; opacity: .85; margin-top: 10px; line-height: 1.5; }
-  .eligible-card .sub b { font-weight: 600; }
-
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-top: 6px; }
-  .field { margin-bottom: 16px; }
-  .field:last-child { margin-bottom: 0; }
-  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
-
-  .amount-input-wrap { position: relative; }
-  input[type="number"] {
-    width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
-    padding: 13px 46px 13px 14px; font-size: 20px; font-weight: 600; font-family: inherit;
-    color: var(--ink); background: #fff;
-  }
-  input[type="number"]:focus, textarea:focus { outline: none; border-color: var(--purple); }
-  .amount-input-wrap .suffix {
-    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-    font-size: 14px; color: var(--ink-soft); font-weight: 500;
-  }
-  .quick-amount-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-  .quick-amount-opt {
-    border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 4px; text-align: center;
-    font-size: 13px; color: var(--ink-soft); cursor: pointer;
-  }
-  .quick-amount-opt.active { border-color: var(--purple); color: var(--purple-deep); background: var(--purple-tint); font-weight: 600; }
-
-  textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 12px; font-size: 15px; font-family: inherit; color: var(--ink); background: #fff; resize: vertical; min-height: 72px; }
-
-  .submit-btn { width: 100%; margin-top: 20px; padding: 14px; border: none; border-radius: 12px; background: var(--purple); color: #fff; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
-  .submit-btn:active { background: var(--purple-deep); }
-  .submit-btn:disabled { background: #c3b8d6; }
-
-  .banner { border-radius: 12px; padding: 13px 14px; font-size: 13.5px; margin-top: 14px; line-height: 1.5; white-space: pre-line; }
-  .banner.success { background: var(--purple-tint); color: var(--purple-deep); }
-  .banner.error { background: var(--danger-tint); color: var(--danger); }
-  .banner.warning { background: var(--amber-tint); color: var(--amber); }
-
-  .hint { font-size: 12px; color: var(--ink-soft); margin-top: 8px; }
-
-  .history-card {
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 14px 16px; margin-bottom: 10px;
-  }
-  .history-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .history-amount { font-weight: 700; font-size: 17px; color: var(--purple-deep); }
-  .history-dates { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
-  .history-badge { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
-  .history-badge.pending { background: var(--amber-tint); color: var(--amber); }
-  .history-badge.approved { background: var(--purple-tint); color: var(--purple-deep); }
-  .history-badge.rejected { background: var(--danger-tint); color: var(--danger); }
-  .history-reason { font-size: 12.5px; color: var(--ink-soft); margin-top: 8px; }
-  .history-empty { text-align: center; color: var(--ink-soft); font-size: 13px; padding: 20px 0; } .history-badge.withdrawn { background: #eef0f0; color: var(--ink-soft); } .history-withdraw-btn { margin-top: 10px; width: 100%; padding: 9px; border-radius: 8px; border: 1.5px solid var(--danger); background: #fff; color: var(--danger); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; } .history-withdraw-btn:disabled { opacity: .5; } .modal-overlay { position: fixed; inset: 0; background: rgba(23,38,43,0.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 1000; } .modal-box { background: #fff; border-radius: var(--radius); padding: 22px 20px; max-width: 340px; width: 100%; text-align: center; } .modal-box .modal-msg { font-size: 14.5px; color: var(--ink); line-height: 1.6; white-space: pre-line; margin-bottom: 18px; } .modal-actions { display: flex; gap: 10px; } .modal-actions button { flex: 1; padding: 11px; border-radius: 10px; border: none; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .modal-btn-cancel { background: var(--paper); color: var(--ink-soft); border: 1.5px solid var(--line) !important; } .modal-btn-confirm { background: var(--purple); color: #fff; }
+:root{--bg:#F7F5FE;--muted:#6E6A80;--main:#6A4FD0;--dark:#4A2FA8;--tint:#EEEAFD;--rule:#F0EDF8;--line:#E2DEF0;--hero:linear-gradient(135deg,#4E33B8 0%,#7C5CE0 55%,#CDBDF8 100%)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#26252B;font:15px/1.5 'Prompt','Noto Sans Thai',Tahoma,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.page{max-width:480px;margin:0 auto;position:relative;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.full{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:var(--muted)}
+.full p{margin:0;overflow-wrap:anywhere}
+.full button{min-height:44px;border:0;border-radius:999px;background:var(--dark);color:#fff;font-weight:700;padding:0 24px}
+.spin{width:32px;height:32px;border-radius:50%;border:3px solid var(--tint);border-top-color:var(--main);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero{position:relative;height:118px;background:var(--hero);overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero h1{position:relative;margin:0;padding:22px 116px 0 18px;color:#fff;font-size:24px;line-height:1.4}
+.mascot{position:absolute;right:6px;top:4px;z-index:3;width:104px;height:110px;pointer-events:none}
+.top{margin:-18px 14px 0;position:relative;z-index:2;border-radius:24px;padding:18px 16px;display:flex;flex-direction:column}
+.card{background:#fff;border-radius:22px;box-shadow:0 8px 22px -16px rgba(40,30,60,.35)}
+.rows{padding:2px 14px}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.row:last-child{border-bottom:0}
+.row>div{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.row strong{font-size:15px}
+.sub{font-size:12.5px;color:var(--muted)}
+.center{text-align:center}
+.sec-wrap{margin:18px 14px 0;display:flex;flex-direction:column;gap:10px}
+h2{margin:0;font-size:17px;font-weight:700;display:flex;gap:8px;align-items:center}
+h2::before{content:'';width:5px;height:20px;border-radius:3px;background:var(--main)}
+.empty{margin:0;padding:18px 0;text-align:center;color:var(--muted);font-size:14px}
+.msg{border-radius:14px;padding:10px 14px;font-size:14px;white-space:pre-line;background:#FFEDEA;color:#8A2D1C;overflow-wrap:anywhere}
+.msg.ok{background:#EAF8EE;color:#17643A}.msg.wait{background:#FFF1CC;color:#7A4E00}
+.pill{flex:none;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:#ECEBF0;color:#5F5B70}
+.pill.ok{background:#DDF4E4;color:#17643A}.pill.bad{background:#FFE3DE;color:#A03220}.pill.wait{background:#FFF1CC;color:#7A4E00}
+dialog{border:0;border-radius:20px;padding:24px;width:min(320px,calc(100vw - 40px));text-align:center;color:inherit;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(34,30,48,.5)}
+dialog p{margin:0 0 20px;font-weight:600;white-space:pre-line}
+dialog div{display:flex;gap:10px}
+dialog button{flex:1;min-height:46px;border-radius:12px;font-weight:700;font-size:15px;border:0;background:var(--dark);color:#fff}
+dialog button.sec{background:#fff;color:#26252B;border:1.5px solid var(--line)}
+.top{background:linear-gradient(140deg,#6A4FD0,#8066DE);color:#fff;gap:6px;box-shadow:0 12px 26px -14px rgba(80,50,180,.7)}
+.top>span{font-size:13px}
+.big{display:flex;align-items:baseline;gap:6px;font-size:16px}
+.big strong{font-size:38px;line-height:1.1}
+.calc{display:flex;flex-direction:column;gap:2px;background:rgba(255,255,255,.14);border-radius:14px;padding:8px 12px;font-size:13px}
+.calc div{display:flex;justify-content:space-between;gap:10px}
+.form{margin:16px 14px 0;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.form label{font-size:15px;font-weight:700}
+.money{display:flex;align-items:center;gap:8px;border:2px solid #6A4FD0;border-radius:16px;padding:0 14px;min-height:56px;background:#F8F6FE;font-size:20px;color:#6A4FD0;font-weight:700}
+.money:focus-within{outline:3px solid #CDBDF8}
+.money input{flex:1;border:0;outline:0;background:transparent;font-size:24px;font-weight:700;color:#26252B;min-width:0;width:100%}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.quick button{min-height:44px;border-radius:999px;font-size:13.5px;border:1.5px solid #E2DEF0;background:#fff;color:#4A4860;padding:0}
+.quick button[aria-pressed=true]{border:2px solid #6A4FD0;background:#EEEAFD;color:#4A2FA8;font-weight:700}
+.note{font-size:13px;font-weight:600;color:#17643A}.note.over{color:#A8304F}
+.why{display:flex;flex-direction:column;gap:8px}
+textarea{width:100%;border:1.5px solid #E2DEF0;border-radius:16px;padding:12px 14px;font-size:16px;background:#F8F6FE;resize:vertical}
+.send{min-height:56px;border:0;border-radius:999px;background:linear-gradient(180deg,#7C5CE0,#5638C0);color:#fff;font-weight:700;font-size:18px;box-shadow:0 10px 20px -10px rgba(86,56,192,.8)}
+.undo{align-self:flex-start;min-height:40px;margin-top:6px;border:1.5px solid #E3B3BF;border-radius:999px;background:#fff;color:#A8304F;font-size:13px;font-weight:600;padding:0 16px}
 </style>
 </head>
 <body>
-<div id="app">
-  <div id="loadingScreen" class="state-screen">
-    <div class="spinner"></div>
-    <div>กำลังโหลดข้อมูลค่ะ...</div>
-    <div class="status-text" id="statusText"></div>
+<div class="full" id="loading"><div class="spin"></div><p>กำลังโหลดข้อมูลค่ะ</p></div>
+<div class="full" id="failed" hidden><div style="font-size:28px" aria-hidden="true">⚠️</div><p id="failedText"></p><button type="button" id="retry">ลองใหม่</button></div>
+<div class="page" id="main" hidden>
+  <div class="hero"><svg viewBox="0 0 390 118" preserveAspectRatio="none" aria-hidden="true"><path d="M0 92C80 68 140 118 230 90S350 56 390 74V118H0z" fill="#F7F5FE"></path><path d="M0 0h120C70 30 60 60 0 72z" fill="#fff" opacity=".14"></path></svg><h1>เบิกเงินล่วงหน้า</h1></div>
+  <svg class="mascot" viewBox="0 0 132 140" role="img" aria-label="น้องลา มาสคอตฝ่ายบุคคล ชูนิ้วโป้ง">
+<g stroke="#FFC93C" stroke-width="4" stroke-linecap="round"><path d="M14 30l-8-6"></path><path d="M20 20l-3-10"></path><path d="M8 42l-9 0"></path></g>
+<g stroke="#2E3338" stroke-width="3" stroke-linejoin="round">
+<path d="M38 112c0-14 12-22 30-22s30 8 30 22v28H38z" fill="#fff"></path>
+<path d="M58 92l10 22 10-22" fill="none" stroke="#6A4FD0" stroke-width="4"></path>
+<rect x="60" y="112" width="18" height="16" rx="3" fill="#6A4FD0" stroke-width="2.5"></rect>
+<ellipse cx="45" cy="24" rx="8" ry="24" transform="rotate(-18 45 24)" fill="#A7B0BA"></ellipse>
+<ellipse cx="45" cy="26" rx="3.6" ry="16" transform="rotate(-18 45 26)" fill="#F5B6C3" stroke="none"></ellipse>
+<ellipse cx="91" cy="24" rx="8" ry="24" transform="rotate(18 91 24)" fill="#A7B0BA"></ellipse>
+<ellipse cx="91" cy="26" rx="3.6" ry="16" transform="rotate(18 91 26)" fill="#F5B6C3" stroke="none"></ellipse>
+<ellipse cx="68" cy="60" rx="31" ry="30" fill="#B6BEC7"></ellipse>
+<path d="M56 34c2-10 10-12 12-4c3-9 12-6 11 3c-6-2-17-2-23 1z" fill="#4A4F57"></path>
+<ellipse cx="68" cy="80" rx="23" ry="15" fill="#EFE6D6"></ellipse>
+</g>
+<ellipse cx="59" cy="76" rx="3.2" ry="1.8" transform="rotate(-20 59 76)" fill="#7A6A5A"></ellipse><ellipse cx="77" cy="76" rx="3.2" ry="1.8" transform="rotate(20 77 76)" fill="#7A6A5A"></ellipse>
+<path d="M60 86q8 9 16 0" fill="#E2596E" stroke="#2E3338" stroke-width="2.5" stroke-linejoin="round"></path>
+<circle cx="55" cy="58" r="5.5" fill="#2E3338"></circle><circle cx="56.8" cy="56" r="1.8" fill="#fff"></circle>
+<path d="M76 58q5-6 10 0" fill="none" stroke="#2E3338" stroke-width="3" stroke-linecap="round"></path>
+<ellipse cx="46" cy="68" rx="5" ry="3" fill="#F7A9B6" opacity=".8"></ellipse><ellipse cx="90" cy="68" rx="5" ry="3" fill="#F7A9B6" opacity=".8"></ellipse>
+<g stroke="#2E3338" stroke-width="3" stroke-linejoin="round">
+<path d="M40 104c-8-4-12-14-10-22" fill="none" stroke-width="12" stroke="#2E3338"></path>
+<path d="M40 104c-8-4-12-14-10-22" fill="none" stroke-width="7" stroke="#B6BEC7"></path>
+<rect x="20" y="70" width="18" height="16" rx="6" fill="#B6BEC7"></rect>
+<rect x="24" y="56" width="8" height="17" rx="4" fill="#B6BEC7"></rect>
+<path d="M20 80h18" fill="none"></path>
+</g>
+<text x="69" y="124" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Prompt,sans-serif">HR</text>
+<g stroke="#8A5A00" stroke-width="2.5"><circle cx="16" cy="58" r="12" fill="#FFC93C"></circle></g><text x="16" y="63" text-anchor="middle" font-size="13" font-weight="700" fill="#8A5A00" font-family="Prompt,sans-serif">฿</text>
+</svg>
+<div class="top">
+    <span id="when"></span>
+    <div class="big"><strong id="left"></strong><span>บาท</span></div>
+    <div class="calc"><div><span id="days"></span><span id="max"></span></div><div><span>เบิกไปแล้วเดือนนี้</span><span id="used"></span></div></div>
   </div>
-
-  <div id="errorScreen" class="state-screen" style="display:none;">
-    <div style="font-size:28px;">⚠️</div>
-    <div id="errorMessage">เกิดข้อผิดพลาด</div>
+  <div class="card form">
+    <label for="amt">จำนวนเงินที่ต้องการเบิก</label>
+    <div class="money"><span aria-hidden="true">฿</span><input id="amt" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+    <div class="quick" id="quick"></div>
+    <span class="note" id="note" hidden></span>
+    <div class="why" id="why" hidden><label for="reason">เหตุผลที่ขอเกินสิทธิ์ *</label><textarea id="reason" rows="2" placeholder="ผู้อนุมัติจะเห็นข้อความนี้"></textarea></div>
+    <div class="msg" id="msg" role="status" hidden></div>
+    <button type="button" class="send" id="send">💸 ขอเบิกเงิน</button>
+    <span class="sub center">ยื่นได้ถึง 15:00 · โอนพร้อมรอบสรุปเวลา 15:00</span>
   </div>
-
-  <div id="mainScreen" style="display:none;">
-    <div class="topbar">
-      <img id="avatar" class="avatar" src="" alt="">
-      <div class="who">
-        <div class="name" id="empName">-</div>
-        <div class="dept" id="empDept">-</div>
-      </div>
-    </div>
-
-    <div class="section-label">สิทธิ์เบิกเงินล่วงหน้า</div>
-    <div class="eligible-card">
-      <div class="label">เบิกได้สูงสุดตอนนี้</div>
-      <div class="amount" id="remainingAmount">- <span>บาท</span></div>
-      <div class="sub" id="eligibleDetail">กำลังคำนวณ...</div>
-    </div>
-
-    <div class="section-label">ยื่นคำขอเบิกเงินล่วงหน้า</div>
-    <div class="card">
-      <div class="field">
-        <label>จำนวนเงินที่ต้องการเบิก</label>
-        <div class="amount-input-wrap">
-          <input type="number" id="amount" placeholder="0" min="1" step="1">
-          <span class="suffix">บาท</span>
-        </div>
-        <div class="quick-amount-row" id="quickAmountRow"></div>
-      </div>
-
-      <div class="field">
-        <label>เหตุผล <span style="color:var(--danger);">*</span></label>
-        <textarea id="reason" placeholder="ระบุเหตุผลในการเบิกเงินล่วงหน้า..." required></textarea>
-      </div>
-
-      <button class="submit-btn" id="submitBtn">ส่งคำขอเบิกเงิน</button>
-            <div id="resultBanner"></div>
-    </div>
-
-    <div class="section-label">ประวัติการเบิกเงินล่วงหน้า</div>
-    <div id="historyList">
-      <div class="history-empty">กำลังโหลดประวัติ...</div>
-    </div>
-  </div>
+  <div class="sec-wrap"><h2>เบิกเดือนนี้</h2><div class="card rows" id="now"><p class="empty">กำลังโหลด...</p></div><span class="sub center">ยอดเบิกทั้งเดือนจะหักจากเงินเดือนรอบนี้</span></div>
+  <div class="sec-wrap" id="oldWrap" hidden><h2>เดือนก่อนหน้า</h2><div class="card rows" id="old"></div></div>
 </div>
+<dialog id="dlg"><p id="dlgText"></p><div><button type="button" class="sec" id="dlgNo">ไม่ใช่</button><button type="button" id="dlgYes">ตกลง</button></div></dialog>
 
-<div id="confirmModalOverlay" class="modal-overlay" style="display:none;"><div class="modal-box"><div class="modal-msg" id="confirmModalMsg"></div><div class="modal-actions"><button class="modal-btn-cancel" id="confirmModalCancel">ยกเลิก</button><button class="modal-btn-confirm" id="confirmModalOk">ตกลง</button></div></div></div><script>
-  // ===== ค่าที่ต้องตั้ง =====
-  const LIFF_ID = '2010663561-4ovJMpxr';
-  const API_URL = 'https://script.google.com/macros/s/AKfycby4eYabeQ6xJ-60NtHE9QoRh6LKK6-l0IMf399bgSZ1EYIMRvaarHZqDiJO6KS_Xrla8g/exec';
-  function showConfirmModal(message) { return new Promise(function (resolve) { var overlay = document.getElementById('confirmModalOverlay'); document.getElementById('confirmModalMsg').textContent = message; overlay.style.display = 'flex'; var okBtn = document.getElementById('confirmModalOk'); var cancelBtn = document.getElementById('confirmModalCancel'); function cleanup(result) { overlay.style.display = 'none'; okBtn.removeEventListener('click', onOk); cancelBtn.removeEventListener('click', onCancel); resolve(result); } function onOk() { cleanup(true); } function onCancel() { cleanup(false); } okBtn.addEventListener('click', onOk); cancelBtn.addEventListener('click', onCancel); }); }
-  document.getElementById('historyList').addEventListener('click', function (e) { var btn = e.target.closest('.history-withdraw-btn'); if (!btn) return; var requestId = btn.dataset.requestId; showConfirmModal('ต้องการถอนคำขอเบิกเงินล่วงหน้ารายการนี้ใช่ไหมคะ?').then(function (ok) { if (!ok) return; btn.disabled = true; btn.textContent = 'กำลังถอนคำขอ...'; fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'withdrawAdvanceRequest', payload: { lineUserId: profile.userId, requestId: requestId } }) }).then(function (res) { return res.json(); }).then(function (res) { window.scrollTo({ top: 0, behavior: 'smooth' }); if (res.success) { showBanner('success', res.message || 'ถอนคำขอเรียบร้อยแล้วค่ะ'); loadEligibility(); loadHistory(); } else { btn.disabled = false; btn.textContent = 'ถอนคำขอ'; showBanner('error', res.message); } }).catch(function (err) { btn.disabled = false; btn.textContent = 'ถอนคำขอ'; showBanner('error', 'ถอนคำขอไม่สำเร็จ: ' + err); }); }); });
-  // ==========================
-
-  window.onerror = function (message) {
-    document.getElementById('loadingScreen').style.display = 'none';
-    document.getElementById('errorScreen').style.display = '';
-    document.getElementById('errorMessage').innerHTML =
-      'พบข้อผิดพลาดในหน้าเว็บ:<br><span style="font-size:12px;word-break:break-all;">' + message + '</span>';
-    return true;
-  };
-
-  let profile = null;
-  let remainingEligible = 0;
-
-  function setStatus(msg) {
-    const el = document.getElementById('statusText');
-    if (el) el.textContent = msg;
-  }
-
-  function showScreen(id) {
-    ['loadingScreen', 'errorScreen', 'mainScreen'].forEach(function (s) {
-      document.getElementById(s).style.display = (s === id) ? '' : 'none';
-    });
-  }
-
-  function showError(msg) {
-    document.getElementById('errorMessage').textContent = msg;
-    showScreen('errorScreen');
-  }
-
-  function isTokenExpiredError(msg) {
-    return /access token/i.test(msg) && /expired/i.test(msg);
-  }
-
-  function init() {
-    setStatus('เช็ก LIFF SDK...');
-    if (typeof liff === 'undefined') {
-      showError('โหลด LINE LIFF SDK ไม่สำเร็จ กรุณาเช็กการเชื่อมต่ออินเทอร์เน็ต แล้วลองเปิดใหม่อีกครั้งค่ะ');
-      return;
-    }
-    setStatus('SDK พร้อม กำลัง liff.init()...');
-    const stallTimer = setTimeout(function () {
-      showError('การเชื่อมต่อกับ LINE ใช้เวลานานผิดปกติ กรุณาลองปิดแล้วเปิดหน้านี้ใหม่อีกครั้งค่ะ');
-    }, 12000);
-
-    liff.init({ liffId: LIFF_ID }).then(function () {
-      clearTimeout(stallTimer);
-      setStatus('init สำเร็จ กำลังเช็กสถานะล็อกอิน...');
-      if (!liff.isLoggedIn()) {
-        setStatus('ยังไม่ได้ล็อกอิน กำลังนำไปหน้า login...');
-        liff.login();
-        return;
-      }
-      setStatus('ล็อกอินแล้ว กำลังดึงโปรไฟล์...');
-      return liff.getProfile();
-    }).then(function (p) {
-      if (!p) return;
-      profile = p;
-      document.getElementById('avatar').src = profile.pictureUrl || '';
-      loadEligibility();
-    }).catch(function (err) {
-      clearTimeout(stallTimer);
-      const msg = err && err.message ? err.message : String(err);
-      if (isTokenExpiredError(msg)) {
-        setStatus('เซสชันหมดอายุ กำลังเข้าสู่ระบบใหม่ให้อัตโนมัติ...');
-        try { liff.logout(); } catch (e2) {}
-        window.location.reload();
-        return;
-      }
-      showError('เชื่อมต่อ LINE ไม่สำเร็จ: ' + msg);
-    });
-  }
-
-  function loadEligibility() {
-    setStatus('กำลังคำนวณสิทธิ์เบิกเงินล่วงหน้า...');
-    fetch(API_URL + '?action=getAdvanceEligibility&lineUserId=' + encodeURIComponent(profile.userId))
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        if (!data.found) {
-          showError('ไม่พบข้อมูลของคุณในระบบ กรุณาติดต่อ HR เพื่อเพิ่มชื่อเข้าระบบก่อนใช้งาน (User ID: ' + profile.userId + ')');
-          return;
-        }
-        renderProfile(data);
-        renderEligibility(data);
-        showScreen('mainScreen');
-        loadHistory();
-      })
-      .catch(function (err) {
-        showError('โหลดข้อมูลสิทธิ์เบิกเงินไม่สำเร็จ: ' + err);
-      });
-  }
-
-  function renderProfile(data) {
-    document.getElementById('empName').textContent = data.employeeName;
-    document.getElementById('empDept').textContent = data.department;
-  }
-
-  function renderEligibility(data) {
-    remainingEligible = data.remaining;
-    document.getElementById('remainingAmount').innerHTML = data.remaining.toLocaleString('th-TH') + ' <span>บาท</span>';
-          document.getElementById('eligibleDetail').innerHTML =
-                    (data.alreadyAdvanced > 0 ? 'หักยอดที่เบิกไปแล้วเดือนนี้ ' + data.alreadyAdvanced.toLocaleString('th-TH') + ' บาท' : '');
-    renderQuickAmounts(data.remaining);
-    document.getElementById('amount').max = data.remaining;
-  }
-
-  function renderQuickAmounts(remaining) {
-    const row = document.getElementById('quickAmountRow');
-    const options = [remaining, Math.floor(remaining / 2), Math.min(300, remaining)].filter(function (v, i, arr) {
-      return v > 0 && arr.indexOf(v) === i;
-    }).sort(function (a, b) { return a - b; });
-    row.innerHTML = options.map(function (v) {
-      return '<div class="quick-amount-opt" data-amount="' + v + '">' + v.toLocaleString('th-TH') + '</div>';
-    }).join('');
-  }
-
-  document.getElementById('quickAmountRow').addEventListener('click', function (e) {
-    const opt = e.target.closest('.quick-amount-opt');
-    if (!opt) return;
-    document.querySelectorAll('.quick-amount-opt').forEach(function (el) { el.classList.remove('active'); });
-    opt.classList.add('active');
-    document.getElementById('amount').value = opt.dataset.amount;
+<script>
+// ===== ค่าที่ต้องตั้ง =====
+const LIFF_ID = '2010663561-4ovJMpxr';
+const API_URL = 'https://script.google.com/macros/s/AKfycby4eYabeQ6xJ-60NtHE9QoRh6LKK6-l0IMf399bgSZ1EYIMRvaarHZqDiJO6KS_Xrla8g/exec';
+// ==========================
+const $ = function (id) { return document.getElementById(id); };
+// ใส่ข้อความเป็นข้อความล้วนเสมอ ไม่อ่านเป็น HTML
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+function add(parent) { for (let i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
+const WEEK = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+function dayText(d, year) { return WEEK[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + (year ? ' ' + (d.getFullYear() + 543) : ''); }
+let userId = '';
+function show(id) { ['loading', 'failed', 'main'].forEach(function (x) { $(x).hidden = x !== id; }); }
+function fail(text) { $('failedText').textContent = text; show('failed'); }
+window.addEventListener('error', function (e) { if (e.message && $('main').hidden) fail('พบข้อผิดพลาดในหน้าเว็บ: ' + e.message); });
+$('retry').onclick = function () { location.reload(); };
+function message(text, kind) { $('msg').textContent = text || ''; $('msg').className = 'msg ' + (kind || ''); $('msg').hidden = !text; }
+function apiGet(action, extra) {
+  return fetch(API_URL + '?action=' + action + '&lineUserId=' + encodeURIComponent(userId) + (extra || '')).then(function (r) { return r.json(); });
+}
+function apiPost(action, payload) {
+  payload.lineUserId = userId;
+  return fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: action, payload: payload }) }).then(function (r) { return r.json(); });
+}
+function ask(text) {
+  $('dlgText').textContent = text; $('dlgYes').textContent = 'ใช่'; $('dlg').showModal();
+  return new Promise(function (resolve) {
+    const end = function (v) { $('dlg').close(); resolve(v); };
+    $('dlgYes').onclick = function () { end(true); }; $('dlgNo').onclick = function () { end(false); }; $('dlg').oncancel = function () { resolve(false); };
   });
-
-  function loadHistory() {
-    const container = document.getElementById('historyList');
-    fetch(API_URL + '?action=getAdvanceHistory&lineUserId=' + encodeURIComponent(profile.userId))
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        renderHistory(data.history || []);
-      })
-      .catch(function () {
-        container.innerHTML = '<div class="history-empty">โหลดประวัติไม่สำเร็จ ลองรีเฟรชหน้านี้ใหม่ค่ะ</div>';
-      });
-  }
-
-  function statusBadgeClass(status) {
-    if (status === 'Approved') return 'approved';
-    if (status === 'Rejected') return 'rejected';
-    if (status === 'Withdrawn') return 'withdrawn'; return 'pending';
-  }
-
-  function renderHistory(history) {
-    const container = document.getElementById('historyList');
-    if (!history.length) {
-      container.innerHTML = '<div class="history-empty">ยังไม่มีประวัติการเบิกเงินล่วงหน้าค่ะ</div>';
-      return;
-    }
-    container.innerHTML = history.map(function (h) {
-      return '' +
-        '<div class="history-card">' +
-        '  <div class="history-top">' +
-        '    <div>' +
-        '      <div class="history-amount">' + Number(h.amount).toLocaleString('th-TH') + ' บาท</div>' +
-        '      <div class="history-dates">' + h.submittedAt + '</div>' +
-        '    </div>' +
-        '    <span class="history-badge ' + statusBadgeClass(h.status) + '">' + h.statusLabel + '</span>' +
-        '  </div>' +
-        (h.reason ? '<div class="history-reason">เหตุผล: ' + h.reason + '</div>' : '') + (h.status === 'Pending' || h.status === 'Approved' ? '<button class="history-withdraw-btn" data-request-id="' + h.requestId + '">ถอนคำขอ</button>' : '') +
-        '</div>';
-    }).join('');
-  }
-
-  document.getElementById('submitBtn').addEventListener('click', function () {
-    const banner = document.getElementById('resultBanner');
-    banner.innerHTML = '';
-
-    const amount = Number(document.getElementById('amount').value);
-    const reason = document.getElementById('reason').value.trim();
-
-    if (!amount || amount <= 0) return showBanner('error', 'กรุณาระบุจำนวนเงินที่ต้องการเบิก');
-        if (!reason) return showBanner('error', 'กรุณาระบุเหตุผลในการเบิกเงินล่วงหน้า');
-
-    submitAdvance(amount, reason, false);
+}
+function start(load) {
+  if (typeof liff === 'undefined') return fail('โหลด LINE ไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ตแล้วลองใหม่ค่ะ');
+  const slow = setTimeout(function () { fail('เชื่อมต่อ LINE นานผิดปกติ กรุณาปิดแล้วเปิดหน้านี้ใหม่ค่ะ'); }, 12000);
+  liff.init({ liffId: LIFF_ID }).then(function () {
+    if (!liff.isLoggedIn()) { clearTimeout(slow); liff.login(); return null; }
+    return liff.getProfile();
+  }).then(function (p) {
+    clearTimeout(slow);
+    if (!p) return;
+    userId = p.userId;
+    return load();
+  }).catch(function (err) {
+    clearTimeout(slow);
+    const m = String(err && err.message || err);
+    if (/access token/i.test(m) && /expired/i.test(m)) { try { liff.logout(); } catch (e) {} location.reload(); return; }
+    fail('เชื่อมต่อ LINE ไม่สำเร็จ: ' + m);
   });
+}
 
-  // แยกออกมาเป็นฟังก์ชันเดี่ยว เพื่อให้เรียกซ้ำได้เองเมื่อพนักงานกดยืนยันใน popup ว่าตั้งใจเบิกซ้ำจริง
-  // (กันกดปุ่ม "ส่งคำขอเบิกเงิน" ซ้ำโดยไม่ตั้งใจ เช่นกดสองครั้งติดกัน เคสพุทธ คำตาที่เบิกซ้ำ 2 รายการ)
-  function submitAdvance(amount, reason, confirmed) {
-    const btn = document.getElementById('submitBtn');
-    btn.disabled = true;
-    btn.textContent = 'กำลังส่งคำขอ...';
+let limit = 0;
+function money(n) { return Number(n).toLocaleString('en-US'); }
+function amount() { return Number($('amt').value.replace(/\D/g, '')); }
 
-    fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'submitAdvanceRequest', payload: { lineUserId: profile.userId, amount: amount, reason: reason, confirmed: confirmed } })
-    })
-      .then(function (res) { return res.json(); })
-      .then(function (res) {
-        btn.disabled = false;
-        btn.textContent = 'ส่งคำขอเบิกเงิน';
-        if (res.needConfirm) {
-          showConfirmModal(res.message).then(function (ok) { if (ok) submitAdvance(amount, reason, true); });
-          return;
-        }
-        if (res.success) {
-          showBanner(res.message.indexOf('⚠️') > -1 ? 'warning' : 'success', res.message);
-          document.getElementById('amount').value = '';
-          document.getElementById('reason').value = '';
-          loadEligibility();
-          loadHistory();
-        } else {
-          showBanner('error', res.message);
-        }
-      })
-      .catch(function (err) {
-        btn.disabled = false;
-        btn.textContent = 'ส่งคำขอเบิกเงิน';
-        showBanner('error', 'ส่งคำขอไม่สำเร็จ: ' + err);
-      });
-  }
+function loadLimit() {
+  return apiGet('getAdvanceEligibility').then(function (d) {
+    if (!d.found) return fail(d.message || 'ไม่พบข้อมูลของคุณในระบบ กรุณาติดต่อ HR เพื่อเพิ่มชื่อก่อนใช้งาน (User ID: ' + userId + ')');
+    limit = d.remaining;
+    $('when').textContent = 'เบิกได้วันนี้ · ' + dayText(new Date(), true);
+    $('left').textContent = money(limit);
+    $('days').textContent = 'สิทธิ์สะสม ' + d.eligibleDays + ' วัน' + (d.eligibleDays ? ' × ' + money(d.maxEligibleAmount / d.eligibleDays) : '');
+    $('max').textContent = money(d.maxEligibleAmount);
+    $('used').textContent = (d.alreadyAdvanced ? '−' : '') + money(d.alreadyAdvanced);
+    $('quick').replaceChildren.apply($('quick'), [500, 1000, 2000].filter(function (n) { return n < limit; }).concat(limit > 0 ? [limit] : []).map(function (n) {
+      const b = el('button', '', n === limit ? 'ทั้งหมด' : money(n)); b.type = 'button'; b.dataset.n = n;
+      b.onclick = function () { $('amt').value = money(n); refresh(); }; return b;
+    }));
+    refresh(); show('main');
+  }).catch(function (err) { fail('โหลดสิทธิ์เบิกเงินไม่สำเร็จ: ' + (err.message || err)); });
+}
+function refresh() {
+  const n = amount(), over = n > limit;
+  if ($('amt').value) $('amt').value = n ? money(n) : '';
+  document.querySelectorAll('#quick button').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.n) === n)); });
+  $('note').hidden = !n; $('note').className = 'note' + (over ? ' over' : '');
+  $('note').textContent = over ? 'เกินสิทธิ์ ' + money(n - limit) + ' บาท · ต้องรอผู้อนุมัติ' : 'ไม่เกินสิทธิ์ · อนุมัติทันที';
+  $('why').hidden = !over;
+}
 
-  function showBanner(type, msg) {
-    document.getElementById('resultBanner').innerHTML = '<div class="banner ' + type + '">' + msg + '</div>';
-  }
-
-  init();
+const STATUS = { Approved: ['ok', 'อนุมัติ'], Pending: ['wait', 'รออนุมัติ'], Rejected: ['bad', 'ไม่อนุมัติ'], Withdrawn: ['', 'ยกเลิก'] };
+function loadHistory() {
+  return apiGet('getAdvanceHistory').then(function (d) {
+    const now = new Date(), cur = [], old = [];
+    (d.history || []).forEach(function (h) {
+      const m = /^(\d+)\/(\d+)\/(\d+)$/.exec(h.submittedAt), day = m && new Date(m[3], m[2] - 1, m[1]), s = STATUS[h.status] || ['', h.statusLabel];
+      const box = add(el('div'), el('strong', '', money(h.amount) + ' บาท'), el('span', 'sub', day ? dayText(day, true) : h.submittedAt), h.reason && el('span', 'sub', 'เหตุผล: ' + h.reason));
+      if (h.canWithdraw) { const b = el('button', 'undo', 'ถอนคำขอ'); b.type = 'button'; b.onclick = function () { undo(h, b); }; box.appendChild(b); }
+      (!day || (day.getMonth() === now.getMonth() && day.getFullYear() === now.getFullYear()) ? cur : old).push(add(el('div', 'row'), box, el('span', 'pill ' + s[0], s[1])));
+    });
+    $('now').replaceChildren.apply($('now'), cur.length ? cur : [el('p', 'empty', 'เดือนนี้ยังไม่ได้เบิกค่ะ')]);
+    $('old').replaceChildren.apply($('old'), old); $('oldWrap').hidden = !old.length;
+  }).catch(function () { $('now').replaceChildren(el('p', 'empty', 'โหลดประวัติไม่สำเร็จ กรุณาเปิดหน้านี้ใหม่ค่ะ')); });
+}
+function undo(h, b) {
+  ask('ถอนคำขอเบิก ' + money(h.amount) + ' บาท ใช่ไหมคะ?').then(function (ok) {
+    if (!ok) return;
+    b.disabled = true; b.textContent = 'กำลังถอนคำขอ...';
+    return apiPost('withdrawAdvanceRequest', { requestId: h.requestId }).then(function (r) {
+      message(r.message || (r.success ? 'ถอนคำขอเรียบร้อยแล้วค่ะ' : 'ถอนคำขอไม่สำเร็จค่ะ'), r.success ? 'ok' : ''); $('msg').scrollIntoView({ block: 'center' });
+      if (r.success) { loadLimit(); return loadHistory(); }
+      b.disabled = false; b.textContent = 'ถอนคำขอ';
+    });
+  }).catch(function (err) { b.disabled = false; b.textContent = 'ถอนคำขอ'; message('ถอนคำขอไม่สำเร็จ: ' + (err.message || err)); $('msg').scrollIntoView({ block: 'center' }); });
+}
+function send(confirmed) {
+  const n = amount(), reason = n > limit ? $('reason').value.trim() : '';
+  if (!n) return message('กรุณาระบุจำนวนเงินที่ต้องการเบิกค่ะ');
+  if (n > limit && !reason) return message('ยอดนี้เกินสิทธิ์ กรุณาระบุเหตุผลให้ผู้อนุมัติค่ะ');
+  message(''); $('send').disabled = true; $('send').textContent = 'กำลังส่งคำขอ...';
+  const done = function () { $('send').disabled = false; $('send').textContent = '💸 ขอเบิกเงิน'; };
+  apiPost('submitAdvanceRequest', { amount: n, reason: reason, confirmed: confirmed === true }).then(function (r) {
+    done();
+    if (r.needConfirm) return ask(r.message).then(function (ok) { if (ok) send(true); });
+    message(r.message, r.success ? (r.isOverLimit ? 'wait' : 'ok') : '');
+    if (r.success) { $('amt').value = ''; $('reason').value = ''; loadLimit(); loadHistory(); }
+  }).catch(function (err) { done(); message('ส่งคำขอไม่สำเร็จ: ' + (err.message || err) + '\nกรุณาเปิดหน้านี้ใหม่เพื่อดูว่าคำขอเข้าแล้วหรือยัง ก่อนส่งซ้ำนะคะ'); });
+}
+$('amt').oninput = refresh;
+$('send').onclick = send;
+start(function () { return Promise.all([loadLimit(), loadHistory()]); });
 </script>
 </body>
 </html>
