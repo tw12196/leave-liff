@@ -51,7 +51,7 @@ h2::before{content:'';width:5px;height:24px;border-radius:3px;background:var(--m
 .durs{display:flex;gap:8px}
 .type,.dur{border:1.5px solid var(--line);background:#F7F9F8;color:#2E3A33}
 .type{min-height:56px;border-radius:999px;font-size:16px;padding:0 10px;display:flex;gap:8px;align-items:center;justify-content:center}
-.type span{font-size:20px}
+.type span[aria-hidden]{font-size:20px}
 .dur{flex:1;min-width:0;min-height:56px;border-radius:16px;font-size:14px;padding:4px 2px;line-height:1.3}
 .dur small{display:block;font-size:11px;font-weight:400}
 .type[aria-pressed=true],.dur[aria-pressed=true]{border:2px solid var(--main-line);background:var(--soft);color:var(--main-dark);font-weight:700}
@@ -183,7 +183,7 @@ dialog button.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line
           <span class="hint" id="fileHint">รูปภาพหรือ PDF ไม่เกิน 5MB</span>
           <input type="file" id="file" accept="image/*,.pdf" hidden>
         </div>
-        <label class="check" id="declareBox"><input type="checkbox" id="declared"><span>ขอรับรองว่าข้อมูลการลานี้เป็นความจริง</span></label>
+        <label class="check" id="declareBox"><input type="checkbox" id="declared"><span id="declareText"></span></label>
         <div class="sum" id="sum" hidden></div>
         <div class="msg" id="formMsg" role="alert" hidden></div>
         <button type="button" class="send" id="send">ส่งคำขอลางาน</button>
@@ -373,6 +373,7 @@ function pickType(t) {
   $('reasonTitle').textContent = TYPES[t].optional ? 'หมายเหตุ (ถ้ามี)' : 'เหตุผล *';
   $('reason').placeholder = TYPES[t].optional ? '' : 'ระบุเหตุผลในการลา...';
   $('declareBox').hidden = !declares();
+  $('declareText').textContent = DECLARE[type] || '';
   $('declared').checked = false;
   pickDur('day');
 }
@@ -422,7 +423,12 @@ function specialError(c) {
 function patUsed(birth) {
   return (special.paternity || []).filter(function (p) { return apart(p.birthDate, birth) < SAME_BIRTH; }).reduce(function (n, p) { return n + p.days; }, 0);
 }
-function declares() { return type === 'sick' || type === 'personal'; }
+// คำรับรองตาม Flow การลา (พี่บุ้งกี๋ 30 ธ.ค. 2569)
+const DECLARE = {
+  sick: 'ข้าพเจ้าขอรับรองว่าข้าพเจ้าเจ็บป่วยจริงตามที่ระบุในใบลานี้ หากบริษัทตรวจพบว่าข้าพเจ้าใช้สิทธิลาป่วยโดยไม่สุจริต ข้าพเจ้ายินยอมให้บริษัทพิจารณาลงโทษทางวินัยตามข้อบังคับการปฏิบัติงานของบริษัท',
+  personal: 'ข้าพเจ้าขอรับรองว่าข้าพเจ้าใช้สิทธิลากิจตามข้อบังคับการปฏิบัติงานของบริษัท เพื่อกิจธุระจำเป็นตามที่ระบุในใบลานี้จริง หากบริษัทตรวจพบว่าข้าพเจ้าใช้สิทธิโดยไม่สุจริต ข้าพเจ้ายินยอมให้บริษัทพิจารณาลงโทษทางวินัยตามข้อบังคับการปฏิบัติงานของบริษัท'
+};
+function declares() { return !!DECLARE[type]; }
 function refresh() {
   if (!type || !balances) return;
   const c = current(), hour = type === 'vacation';
@@ -530,7 +536,7 @@ function loadStats() {
   return apiGet('getAttendanceStats').then(function (s) {
     const v = balances.vacation, of = 'จาก ' + (s.workingDays || 0) + ' วัน';
     $('stats').replaceChildren(stat('y', '🏝️', num(v.remaining), 'พักร้อน (ชม.)', 'จาก ' + num(v.quota)),
-      stat(s.lateDays > 0 ? 'r' : 'g', '⏰', num(s.lateDays || 0), 'มาสาย (วัน)', of), stat(s.absentLeaveDays > 0 ? 'r' : 'g', '📅', num(s.absentLeaveDays || 0), 'ขาด+ลา (วัน)', of));
+      stat('r', '⏰', num(s.lateDays || 0), 'มาสาย (วัน)', of), stat(s.absentLeaveDays > 0 ? 'r' : 'g', '📅', num(s.absentLeaveDays || 0), 'ขาด+ลา (วัน)', of));
   });
 }
 function loadAttendance() {
