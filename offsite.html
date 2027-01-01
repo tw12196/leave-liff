@@ -76,12 +76,12 @@
   .time-range-row.show { display: grid; }
   .time-range-row .field { margin-bottom: 0; }
 
-  input[type="time"] {
+  input[type="time"], input[type="text"] {
     width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
     padding: 11px 12px; font-size: 15px; font-family: inherit;
     color: var(--ink); background: #fff;
   }
-  input[type="time"]:focus, textarea:focus { outline: none; border-color: var(--purple); }
+  input[type="time"]:focus, input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--purple); }
 
   textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 12px; font-size: 15px; font-family: inherit; color: var(--ink); background: #fff; resize: vertical; min-height: 80px; }
 
@@ -142,7 +142,7 @@
         </div>
         <div class="field">
           <label>เวลาออกงาน (จากเครื่องสแกน)</label>
-          <input type="text" id="forgotOut" value="-" readonly style="background:#f3f4f6;">
+          <input type="text" id="forgotOut" value="-" readonly style="background:#f3f4f6;color:#555;">
         </div>
         <button class="submit-btn" id="forgotBtn">ส่งให้ HR ตรวจสอบ</button>
         <div id="forgotBanner"></div>
