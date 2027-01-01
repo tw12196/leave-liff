@@ -889,7 +889,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const MOCK = !API_URL || new URLSearchParams(location.search).get('mock') === '1';
   const TOKEN_KEY = 'hr2570_token';
   // Basic ID ของ LINE OA บริษัท (ขึ้นต้นด้วย @ · เป็นข้อมูลสาธารณะ ไม่ใช่ความลับ) ← Claude Code ใส่ค่าจริง
-  const LINE_OA_ID = '' || (MOCK ? '@demo-hr' : '');
+  const LINE_OA_ID = MOCK ? '@demo-hr' : '@225sloju'; // LINE OA ของบริษัท (ID สาธารณะ ไม่ใช่ความลับ) · โหมด ?mock=1 ใช้ @demo-hr
 
   /* =========================================================
      ตัวช่วยทั่วไป
