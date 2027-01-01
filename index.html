@@ -375,7 +375,16 @@ function pickType(t) {
   $('declareBox').hidden = !declares();
   $('declareText').textContent = DECLARE[type] || '';
   $('declared').checked = false;
-  pickDur('day');
+  pickDur(timeFromLink() || 'day');
+}
+// [1 ม.ค. 2570 · 7g] ลิงก์จากข้อความอนุมัติเวลาเข้างาน (?start=08:00&end=…) · ประเภทที่ลารายชั่วโมงได้ → เลือกเวลาให้ · 08:00–12:00 → ครึ่งเช้า
+function timeFromLink() {
+  const s = query.get('start'), e = query.get('end'), ds = TYPES[type] ? TYPES[type].durs.map(function (d) { return d.value; }) : [];
+  if (!/^\d{2}:\d{2}$/.test(s || '') || !/^\d{2}:\d{2}$/.test(e || '')) return '';
+  if (s === '08:00' && e === '12:00' && ds.indexOf('am') >= 0) return 'am';
+  if (ds.indexOf('hour') < 0 || STARTS.indexOf(s) < 0 || endsFor(s).indexOf(e) < 0) return '';
+  options($('t1'), STARTS, s); options($('t2'), endsFor(s), e);
+  return 'hour';
 }
 function pickDur(d) {
   dur = d;
@@ -506,6 +515,8 @@ function prefill() {
   if (/^\d{4}-\d{2}-\d{2}$/.test(d || '')) {
     ['from', 'to'].forEach(function (id) { $(id).value = d; $(id).disabled = true; });
     done.push('วันที่ ' + thaiDate(d));
+    const s = query.get('start'), e = query.get('end');
+    if (/^\d{2}:\d{2}$/.test(s || '') && /^\d{2}:\d{2}$/.test(e || '')) done.push('ช่วง ' + s + '–' + e + ' น.');
   }
   if (TYPES[t]) {
     pickType(t);
@@ -513,7 +524,8 @@ function prefill() {
     done.unshift(TYPES[t].label);
   }
   $('locked').hidden = !done.length;
-  $('locked').textContent = '🔒 เลือก' + done.join(' ') + ' ตามที่แจ้งใน LINE ให้แล้วค่ะ';
+  $('locked').textContent = '🔒 เลือก' + done.join(' ') + ' ตามที่แจ้งใน LINE ให้แล้วค่ะ' +
+    (query.get('start') && query.get('end') ? ' · เลือก ลาพักร้อน แล้วระบบกรอกช่วงเวลาให้' : '');
 }
 
 // ---------- ประวัติ ----------

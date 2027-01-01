@@ -122,7 +122,7 @@
       <img id="avatar" class="avatar" src="" alt="">
       <div class="who">
         <div class="name" id="empName">-</div>
-        <div class="dept">แจ้งปฏิบัติงานนอกสถานที่</div>
+        <div class="dept" id="pageTitle">แจ้งปฏิบัติงานนอกสถานที่</div>
       </div>
     </div>
 
@@ -132,6 +132,25 @@
       <div class="value" id="dateDisplay">-</div>
     </div>
 
+    <!-- [1 ม.ค. 2570 · 7b/7e] แจ้งลืมสแกน/สแกนไม่ติด (เปิดจากการ์ด "ไม่พบสแกนเข้างาน" · ?mode=forgot) -->
+    <div id="forgotCard" style="display:none;">
+      <div class="section-label">แจ้งลืมสแกน / สแกนไม่ติด</div>
+      <div class="card">
+        <div class="field">
+          <label>เวลาเข้างาน <span style="color:var(--danger);">*</span></label>
+          <input type="time" id="forgotIn" value="08:00">
+        </div>
+        <div class="field">
+          <label>เวลาออกงาน (จากเครื่องสแกน)</label>
+          <input type="text" id="forgotOut" value="-" readonly style="background:#f3f4f6;">
+        </div>
+        <button class="submit-btn" id="forgotBtn">ส่งให้ HR ตรวจสอบ</button>
+        <div id="forgotBanner"></div>
+        <div class="hint">แจ้งได้ภายใน 3 วันทำการ · HR ดูกล้อง/สอบถามหัวหน้า แล้วอนุมัติ</div>
+      </div>
+    </div>
+
+    <div id="offsiteCard">
     <div class="section-label">รายละเอียดการปฏิบัติงานนอกสถานที่</div>
     <div class="card">
       <div class="field">
@@ -143,7 +162,7 @@
         <div class="time-range-row" id="timeRangeRow">
           <div class="field">
             <label>เวลาเริ่ม</label>
-            <input type="time" id="startTime" value="08:30">
+            <input type="time" id="startTime" value="08:00">
           </div>
           <div class="field">
             <label>เวลาสิ้นสุด</label>
@@ -153,13 +172,18 @@
       </div>
 
       <div class="field">
-        <label>สถานที่ / รายละเอียดการปฏิบัติงาน <span style="color:var(--danger);">*</span></label>
-        <textarea id="remark" placeholder="เช่น ไปพบลูกค้าที่บริษัท ABC, ออกตรวจหน้างานที่..." required></textarea>
+        <label>สถานที่ <span style="color:var(--danger);">*</span></label>
+        <input type="text" id="place" placeholder="เช่น บริษัท ABC, หน้างานโครงการ...">
+      </div>
+      <div class="field">
+        <label>รายละเอียด <span style="color:var(--danger);">*</span></label>
+        <textarea id="remark" placeholder="เช่น ไปพบลูกค้า, ออกตรวจหน้างาน..." required></textarea>
       </div>
 
       <button class="submit-btn" id="submitBtn">ส่งรายงาน</button>
       <div id="resultBanner"></div>
       <div class="hint">ระบบจะส่งเรื่องนี้ให้หัวหน้างาน/ผู้จัดการของท่านพิจารณาอนุมัติต่อไปค่ะ</div>
+    </div>
     </div>
   </div>
 </div>
@@ -182,6 +206,7 @@
   let aid = '';
   let dateStr = '';
   let dayType = 'full';
+  let mode = '';
 
   function getQueryParam(name) {
     const params = new URLSearchParams(window.location.search);
@@ -223,6 +248,16 @@
   function init() {
     aid = getQueryParam('aid');
     dateStr = getQueryParam('date');
+    mode = getQueryParam('mode');
+    if (mode === 'forgot') {
+      document.getElementById('pageTitle').textContent = 'แจ้งลืมสแกน / สแกนไม่ติด';
+      document.title = 'แจ้งลืมสแกน / สแกนไม่ติด';
+      document.getElementById('forgotCard').style.display = '';
+      document.getElementById('offsiteCard').style.display = 'none';
+      const inQ = getQueryParam('in'), outQ = getQueryParam('out');
+      document.getElementById('forgotIn').value = /^\d{2}:\d{2}$/.test(inQ) ? inQ : '';
+      document.getElementById('forgotOut').value = outQ || 'ไม่พบ';
+    }
 
     if (!aid) {
       showError('ไม่พบรหัสรายการ กรุณาเปิดลิงก์นี้จากการ์ดในไลน์อีกครั้งค่ะ');
@@ -287,11 +322,14 @@
     const banner = document.getElementById('resultBanner');
     banner.innerHTML = '';
 
-    const remark = document.getElementById('remark').value.trim();
+    const place = document.getElementById('place').value.trim();
+    const detail = document.getElementById('remark').value.trim();
+    const remark = place && detail ? 'สถานที่: ' + place + ' · ' + detail : '';
     const startTime = document.getElementById('startTime').value;
     const endTime = document.getElementById('endTime').value;
 
-    if (!remark) return showBanner('error', 'กรุณาระบุสถานที่หรือรายละเอียดการปฏิบัติงานนอกสถานที่');
+    if (!place) return showBanner('error', 'กรุณาระบุสถานที่');
+    if (!detail) return showBanner('error', 'กรุณาระบุรายละเอียดการปฏิบัติงาน');
     if (dayType === 'range' && (!startTime || !endTime)) return showBanner('error', 'กรุณาระบุช่วงเวลาให้ครบถ้วน');
 
     const btn = document.getElementById('submitBtn');
@@ -327,6 +365,38 @@
         btn.disabled = false;
         btn.textContent = 'ส่งรายงาน';
         showBanner('error', 'ส่งรายงานไม่สำเร็จ: ' + err);
+      });
+  });
+
+  document.getElementById('forgotBtn').addEventListener('click', function () {
+    const banner = document.getElementById('forgotBanner');
+    banner.innerHTML = '';
+    const inTime = document.getElementById('forgotIn').value;
+    if (!/^\d{2}:\d{2}$/.test(inTime)) { banner.innerHTML = '<div class="banner error">กรุณาระบุเวลาเข้างาน</div>'; return; }
+    const btn = document.getElementById('forgotBtn');
+    btn.disabled = true;
+    btn.textContent = 'กำลังส่ง...';
+    fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'submitForgotScan', payload: { lineUserId: profile.userId, aid: aid, inTime: inTime } })
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (res) {
+        if (res.success) {
+          document.getElementById('doneMessage').textContent = res.message || 'ส่งให้ HR ตรวจสอบแล้วค่ะ';
+          showScreen('doneScreen');
+        } else {
+          btn.disabled = false;
+          btn.textContent = 'ส่งให้ HR ตรวจสอบ';
+          banner.innerHTML = '<div class="banner error"></div>';
+          banner.firstChild.textContent = res.message || 'ส่งไม่สำเร็จ กรุณาลองใหม่อีกครั้งค่ะ';
+        }
+      })
+      .catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'ส่งให้ HR ตรวจสอบ';
+        banner.innerHTML = '<div class="banner error"></div>';
+        banner.firstChild.textContent = 'ส่งไม่สำเร็จ: ' + err;
       });
   });
 
