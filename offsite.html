@@ -140,13 +140,22 @@
           <label>เวลาเข้างาน <span style="color:var(--danger);">*</span></label>
           <input type="time" id="forgotIn" value="08:00">
         </div>
-        <div class="field">
+        <div class="field" id="forgotOutScanBox">
           <label>เวลาออกงาน (จากเครื่องสแกน)</label>
           <input type="text" id="forgotOut" value="-" readonly style="background:#f3f4f6;color:#555;">
         </div>
+        <!-- [2 ม.ค. 2570 · 6b] ลืมสแกนทั้งวัน (?mode=forgotday): กรอกเวลาออก + หมายเหตุ -->
+        <div class="field" id="forgotOutBox" style="display:none;">
+          <label>เวลาออกงาน <span style="color:var(--danger);">*</span></label>
+          <input type="time" id="forgotOutTime" value="17:00">
+        </div>
+        <div class="field" id="forgotNoteBox" style="display:none;">
+          <label>หมายเหตุ</label>
+          <textarea id="forgotNote" placeholder="เช่น ลืมสแกน/สแกนไม่ติดทั้งเช้าและเย็น" style="min-height:60px;"></textarea>
+        </div>
         <button class="submit-btn" id="forgotBtn">ส่งให้ HR ตรวจสอบ</button>
         <div id="forgotBanner"></div>
-        <div class="hint">แจ้งได้ภายใน 3 วันทำการ · HR ดูกล้อง/สอบถามหัวหน้า แล้วอนุมัติ</div>
+        <div class="hint" id="forgotHint">แจ้งได้ภายใน 3 วันทำการ · HR ดูกล้อง/สอบถามหัวหน้า แล้วอนุมัติ</div>
       </div>
     </div>
 
@@ -249,6 +258,17 @@
     aid = getQueryParam('aid');
     dateStr = getQueryParam('date');
     mode = getQueryParam('mode');
+    if (mode === 'forgotday') {
+      document.getElementById('pageTitle').textContent = 'แจ้งลืมสแกน / สแกนไม่ติด';
+      document.title = 'แจ้งลืมสแกน / สแกนไม่ติด';
+      document.getElementById('forgotCard').style.display = '';
+      document.getElementById('offsiteCard').style.display = 'none';
+      document.getElementById('forgotOutScanBox').style.display = 'none';
+      document.getElementById('forgotOutBox').style.display = '';
+      document.getElementById('forgotNoteBox').style.display = '';
+      const untilQ = getQueryParam('until');
+      if (untilQ) document.getElementById('forgotHint').textContent = 'แจ้งได้ภายใน 3 วันทำการ (ถึง ' + untilQ + ') · HR ดูกล้อง/สอบถามหัวหน้า แล้วอนุมัติ';
+    }
     if (mode === 'forgot') {
       document.getElementById('pageTitle').textContent = 'แจ้งลืมสแกน / สแกนไม่ติด';
       document.title = 'แจ้งลืมสแกน / สแกนไม่ติด';
@@ -373,12 +393,16 @@
     banner.innerHTML = '';
     const inTime = document.getElementById('forgotIn').value;
     if (!/^\d{2}:\d{2}$/.test(inTime)) { banner.innerHTML = '<div class="banner error">กรุณาระบุเวลาเข้างาน</div>'; return; }
+    const day = mode === 'forgotday', outTime = document.getElementById('forgotOutTime').value;
+    if (day && !/^\d{2}:\d{2}$/.test(outTime)) { banner.innerHTML = '<div class="banner error">กรุณาระบุเวลาออกงาน</div>'; return; }
     const btn = document.getElementById('forgotBtn');
     btn.disabled = true;
     btn.textContent = 'กำลังส่ง...';
     fetch(API_URL, {
       method: 'POST',
-      body: JSON.stringify({ action: 'submitForgotScan', payload: { lineUserId: profile.userId, aid: aid, inTime: inTime } })
+      body: JSON.stringify(day
+        ? { action: 'submitForgotDay', payload: { lineUserId: profile.userId, aid: aid, inTime: inTime, outTime: outTime, note: document.getElementById('forgotNote').value.trim() } }
+        : { action: 'submitForgotScan', payload: { lineUserId: profile.userId, aid: aid, inTime: inTime } })
     })
       .then(function (res) { return res.json(); })
       .then(function (res) {
